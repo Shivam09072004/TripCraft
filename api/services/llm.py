@@ -108,7 +108,10 @@ async def _run_tool(name: str, args: dict) -> str:
 
 async def plan_trip(trip: TripRequest, progress: Optional[Callable[[str], None]] = None) -> Itinerary:
     if client is None:
-        raise RuntimeError("OPENAI_API_KEY is not set")
+        raise RuntimeError("LLM is not configured.")
+    import os as _os
+    if not _os.getenv("GOOGLE_MAPS_SERVER_KEY"):
+        raise RuntimeError("GOOGLE_MAPS_SERVER_KEY is not set. Get a free key at https://console.cloud.google.com (Maps Platform).")
 
     def emit(msg: str):
         if progress:
