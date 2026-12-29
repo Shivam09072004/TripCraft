@@ -50,6 +50,7 @@ export default function TripForm({
   seedStyle,
   seedBudget,
   seedCurrency,
+  seedTravelers,
 }: {
   onSubmit: (v: TripInput) => void;
   loading: boolean;
@@ -58,13 +59,14 @@ export default function TripForm({
   seedStyle?: string;
   seedBudget?: number;
   seedCurrency?: string;
+  seedTravelers?: number;
 }) {
   const [days, setDays] = useState<number>(4);
   const [destination, setDestination] = useState("");
   const [travelStyle, setTravelStyle] = useState("");
   const [budget, setBudget] = useState(1000);
   const [currency, setCurrency] = useState("USD");
-  const [travelers] = useState(1);
+  const [travelers, setTravelers] = useState(1);
 
   // Dropdown states
   const [daysOpen, setDaysOpen] = useState(false);
@@ -90,7 +92,8 @@ export default function TripForm({
   useEffect(() => {
     if (seedBudget !== undefined) setBudget(seedBudget);
     if (seedCurrency) setCurrency(seedCurrency);
-  }, [seedBudget, seedCurrency]);
+    if (seedTravelers !== undefined) setTravelers(seedTravelers);
+  }, [seedBudget, seedCurrency, seedTravelers]);
 
   useEffect(() => {
     if (seedStyle) {
@@ -154,7 +157,7 @@ export default function TripForm({
       days: days || 4,
       budget: Math.max(0, Number(budget) || 0),
       currency,
-      travelers,
+      travelers: Math.max(1, Number(travelers) || 1),
       interests: matchedStyle ? [matchedStyle.interest] : [],
       pace: travelStyle === "Relaxation" ? "relaxed" : travelStyle === "Adventure and Outdoor" ? "packed" : "moderate",
     });
@@ -203,7 +206,7 @@ export default function TripForm({
         </div>
 
         {/* 2. Destination */}
-        <div className="md:col-span-4 relative">
+        <div className="md:col-span-3 relative">
           <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#68727d]">
             Destination
           </label>
@@ -266,7 +269,7 @@ export default function TripForm({
         </div>
 
         {/* 3. Travel style */}
-        <div className="md:col-span-3 relative">
+        <div className="md:col-span-2 relative">
           <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#68727d]">
             Travel style
           </label>
@@ -344,6 +347,26 @@ export default function TripForm({
               className="min-w-0 flex-1 bg-transparent px-2 text-sm text-text outline-none"
               aria-label="Trip budget"
             />
+          </div>
+        </div>
+
+        {/* 5. Travellers */}
+        <div className="md:col-span-2 relative">
+          <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#68727d]">
+            Travellers
+          </label>
+          <div className="flex h-12 items-center rounded-xl border border-border bg-[#fbfaf7] px-3 focus-within:border-accent focus-within:ring-2 focus-within:ring-[#fff0eb]">
+            <span className="mr-2 text-base" aria-hidden="true">♙</span>
+            <input
+              type="number"
+              min="1"
+              max="20"
+              value={travelers}
+              onChange={(e) => setTravelers(Math.min(20, Math.max(1, Number(e.target.value) || 1)))}
+              className="min-w-0 flex-1 bg-transparent text-sm text-text outline-none"
+              aria-label="Number of travellers"
+            />
+            <span className="text-xs text-muted">people</span>
           </div>
         </div>
 
