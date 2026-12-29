@@ -79,5 +79,5 @@ export default function MapView({ stops, day }: { stops: Stop[]; day: number }) 
   if (error) {
     return <div className="rounded-lg border border-border p-4 text-sm text-muted">{error}</div>;
   }
-  return <div ref={ref} className="w-full h-64 md:h-96 rounded-lg border border-border" aria-label={`Map for day ${day}`} />;
+  return <div ref={ref} className="w-full h-64 md:h-96 rounded-2xl border border-border shadow-md" aria-label={`Map for day ${day}`} />;
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { TripInput } from "@/lib/types";
 
 const INTERESTS = [
@@ -9,7 +9,11 @@ const INTERESTS = [
 
 const CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD"];
 
-import { useEffect } from "react";
+const PACE_DESC: Record<string, string> = {
+  relaxed: "Fewer stops, more downtime",
+  moderate: "Balanced day, 3-4 stops",
+  packed: "Maximize sights, 5+ stops",
+};
 
 export default function TripForm({ onSubmit, loading, seedDestination }: { onSubmit: (v: TripInput) => void; loading: boolean; seedDestination?: string }) {
   useEffect(() => {
@@ -60,22 +64,25 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
     onSubmit({ destination: destination.trim(), days, start_date: startDate || undefined, budget, currency, travelers, interests, pace });
   }
 
+  const inputCls = "w-full border border-border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition bg-white";
+
   return (
     <div className="space-y-6">
-      <div className="flex gap-2 text-sm mb-6">
+      {/* Step indicators */}
+      <div className="flex gap-2 text-sm mb-2">
         {["Destination", "Budget", "Interests"].map((label, i) => (
-          <div key={label} className={`flex-1 text-center py-2.5 rounded-lg border text-xs sm:text-sm ${i === step ? "border-accent bg-accent-soft font-semibold text-accent" : "border-border text-muted"}`}>
-            {i + 1}. {label}
+          <div key={label} className={`flex-1 text-center py-2.5 rounded-xl text-xs sm:text-sm transition ${i === step ? "bg-accent text-white font-semibold shadow-md" : i < step ? "bg-accent-soft text-accent font-medium" : "border border-border text-muted"}`}>
+            {i < step ? "✓ " : ""}{i + 1}. {label}
           </div>
         ))}
       </div>
 
       {step === 0 && (
-        <div className="space-y-4">
+        <div className="space-y-4 fade-up">
           <div>
-            <label className="block text-sm font-medium mb-1">Destination</label>
+            <label className="block text-sm font-medium mb-1.5">Where to?</label>
             <input
-              className="w-full border border-border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition"
+              className={inputCls}
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
               placeholder="e.g. Kyoto, Japan"
@@ -83,48 +90,50 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
             />
             {errors.destination && <p className="text-red-600 text-sm mt-1">{errors.destination}</p>}
           </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">Number of days (1-14)</label>
-            <input
-              type="number"
-              min={1}
-              max={14}
-              className="w-full border border-border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition"
-              value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
-            />
-            {errors.days && <p className="text-red-600 text-sm mt-1">{errors.days}</p>}
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">Start date (optional)</label>
-            <input
-              type="date"
-              className="w-full border border-border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Days (1-14)</label>
+              <input
+                type="number"
+                min={1}
+                max={14}
+                className={inputCls}
+                value={days}
+                onChange={(e) => setDays(Number(e.target.value))}
+              />
+              {errors.days && <p className="text-red-600 text-sm mt-1">{errors.days}</p>}
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Start date (optional)</label>
+              <input
+                type="date"
+                className={inputCls}
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+              />
+            </div>
           </div>
         </div>
       )}
 
       {step === 1 && (
-        <div className="space-y-4">
+        <div className="space-y-4 fade-up">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium mb-1">Budget</label>
+              <label className="block text-sm font-medium mb-1.5">Budget</label>
               <input
                 type="number"
                 min={0}
-                className="w-full border border-border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition"
+                className={inputCls}
                 value={budget}
                 onChange={(e) => setBudget(Number(e.target.value))}
               />
               {errors.budget && <p className="text-red-600 text-sm mt-1">{errors.budget}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Currency</label>
+              <label className="block text-sm font-medium mb-1.5">Currency</label>
               <select
-                className="w-full border border-border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition"
+                className={inputCls}
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
               >
@@ -133,12 +142,12 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Travellers</label>
+            <label className="block text-sm font-medium mb-1.5">Travellers</label>
             <input
               type="number"
               min={1}
               max={20}
-              className="w-full border border-border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition"
+              className={inputCls}
               value={travelers}
               onChange={(e) => setTravelers(Number(e.target.value))}
             />
@@ -148,7 +157,7 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
       )}
 
       {step === 2 && (
-        <div className="space-y-4">
+        <div className="space-y-4 fade-up">
           <div>
             <label className="block text-sm font-medium mb-2">Interests (click to select)</label>
             <div className="flex flex-wrap gap-2">
@@ -166,17 +175,18 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Travel pace</label>
-            <div className="flex gap-2">
+            <label className="block text-sm font-medium mb-2">Travel pace</label>
+            <div className="grid grid-cols-3 gap-2">
               {(["relaxed", "moderate", "packed"] as const).map((p) => (
                 <button
                   key={p}
                   type="button"
                   onClick={() => setPace(p)}
-                  className={`flex-1 py-2.5 rounded-lg border text-sm capitalize transition ${pace === p ? "bg-accent text-white border-accent" : "border-border text-muted hover:border-accent"}`}
+                  className={`py-3 rounded-xl border text-sm capitalize transition ${pace === p ? "bg-accent text-white border-accent shadow-md" : "border-border text-muted hover:border-accent bg-white"}`}
                   aria-pressed={pace === p}
                 >
-                  {p}
+                  <div className="font-semibold">{p}</div>
+                  <div className={`text-xs mt-0.5 ${pace === p ? "text-white/80" : "text-muted"}`}>{PACE_DESC[p]}</div>
                 </button>
               ))}
             </div>
@@ -187,16 +197,16 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
       <div className="flex justify-between pt-2">
         {step > 0 ? (
           <button type="button" onClick={back} className="btn-ghost text-sm" disabled={loading}>
-            Back
+            ← Back
           </button>
         ) : <span />}
         {step < 2 ? (
           <button type="button" onClick={next} className="btn-primary text-sm" disabled={loading}>
-            Next
+            Next →
           </button>
         ) : (
           <button type="button" onClick={submit} className="btn-primary" disabled={loading}>
-            {loading ? "Planning..." : "Plan my trip"}
+            {loading ? "Planning..." : "Plan my trip ✈️"}
           </button>
         )}
       </div>

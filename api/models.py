@@ -21,7 +21,7 @@ class TripRequest(BaseModel):
 class Stop(BaseModel):
     id: str
     name: str
-    type: Literal["attraction", "food", "hotel", "transport", "other"] = "attraction"
+    type: Literal["attraction", "food", "hotel", "transport", "shopping", "other"] = "attraction"
     address: str = ""
     lat: float = 0.0
     lng: float = 0.0

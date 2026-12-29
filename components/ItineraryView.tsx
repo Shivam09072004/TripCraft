@@ -136,24 +136,38 @@ export default function ItineraryView({ itinerary, onUpdate }: { itinerary: Itin
     window.print();
   }
 
+  const totalStops = itinerary.days_plan.reduce((a, d) => a + d.stops.length, 0);
+
   return (
     <div className="space-y-6">
       {/* Summary */}
-      <div className="card p-5 flex flex-wrap items-center gap-4">
-        <div>
-          <div className="text-sm text-muted">Estimated total</div>
-          <div className="text-2xl font-bold">{itinerary.total_cost.toFixed(2)} {itinerary.currency}</div>
-        </div>
-        <div>
-          <div className="text-sm text-muted">Budget</div>
-          <div className="text-lg">{itinerary.budget.toFixed(2)} {itinerary.currency}</div>
-        </div>
-        {itinerary.over_budget && (
-          <div className="text-red-600 text-sm font-medium">{itinerary.budget_warning}</div>
-        )}
-        <div className="ml-auto flex gap-2 no-print">
-          <button onClick={exportICS} className="btn-ghost text-sm">Export .ics</button>
-          <button onClick={printPDF} className="btn-primary text-sm">Print / PDF</button>
+      <div className="card p-5 md:p-6">
+        <div className="flex flex-wrap items-center gap-4 md:gap-6">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-full bg-accent-soft flex items-center justify-center text-xl">💰</div>
+            <div>
+              <div className="text-xs text-muted uppercase tracking-wide">Estimated total</div>
+              <div className="text-2xl font-bold">{itinerary.total_cost.toFixed(2)} <span className="text-base font-medium text-muted">{itinerary.currency}</span></div>
+            </div>
+          </div>
+          <div className="h-10 w-px bg-border hidden sm:block" />
+          <div>
+            <div className="text-xs text-muted uppercase tracking-wide">Budget</div>
+            <div className="text-lg font-semibold">{itinerary.budget.toFixed(2)} {itinerary.currency}</div>
+          </div>
+          <div>
+            <div className="text-xs text-muted uppercase tracking-wide">Stops</div>
+            <div className="text-lg font-semibold">{totalStops}</div>
+          </div>
+          {itinerary.over_budget && (
+            <div className="text-red-600 text-sm font-medium bg-red-50 px-3 py-2 rounded-lg border border-red-100">
+              ⚠️ {itinerary.budget_warning}
+            </div>
+          )}
+          <div className="ml-auto flex gap-2 no-print">
+            <button onClick={exportICS} className="btn-ghost text-sm">📅 .ics</button>
+            <button onClick={printPDF} className="btn-primary text-sm">Print / PDF</button>
+          </div>
         </div>
       </div>
 
@@ -163,9 +177,10 @@ export default function ItineraryView({ itinerary, onUpdate }: { itinerary: Itin
           <button
             key={d.day}
             onClick={() => setActiveDay(i)}
-            className={`px-4 py-2 rounded-lg border text-sm whitespace-nowrap transition ${i === activeDay ? "bg-accent text-white border-accent" : "border-border text-muted hover:border-accent"}`}
+            className={`px-4 py-3 rounded-xl border text-sm whitespace-nowrap transition min-w-[90px] ${i === activeDay ? "bg-accent text-white border-accent shadow-md" : "border-border text-muted hover:border-accent bg-white"}`}
           >
-            Day {d.day}{d.title ? `: ${d.title}` : ""}
+            <div className="font-semibold">Day {d.day}</div>
+            {d.title && <div className={`text-xs truncate max-w-[140px] ${i === activeDay ? "text-white/80" : "text-muted"}`}>{d.title}</div>}
           </button>
         ))}
       </div>
@@ -173,15 +188,21 @@ export default function ItineraryView({ itinerary, onUpdate }: { itinerary: Itin
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Timeline */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold">Day {day.day} {day.title}</h3>
-            <div className="text-sm text-muted">
-              Cost: {day.daily_cost.toFixed(2)} {itinerary.currency} · Travel: {day.total_travel_time_min} min
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="font-semibold text-lg">Day {day.day} {day.title ? `· ${day.title}` : ""}</h3>
+              <p className="text-xs text-muted mt-0.5">Plan for the day: where to go and how long it takes.</p>
+            </div>
+            <div className="text-xs text-muted text-right whitespace-nowrap">
+              <div>Cost: {day.daily_cost.toFixed(2)} {itinerary.currency}</div>
+              <div>Travel: {day.total_travel_time_min} min</div>
             </div>
           </div>
           {day.stops.length === 0 && (
-            <div className="border border-dashed border-border rounded-xl p-6 text-center text-muted">
-              No stops yet. Add one below.
+            <div className="border border-dashed border-border rounded-xl p-8 text-center text-muted">
+              <div className="text-3xl mb-2">📍</div>
+              <p className="font-medium">No stops for this day yet.</p>
+              <p className="text-sm mt-1">Add a place below to start building this day.</p>
             </div>
           )}
           {day.stops.map((s, i) => (
@@ -205,14 +226,14 @@ export default function ItineraryView({ itinerary, onUpdate }: { itinerary: Itin
               )}
               <div className="flex gap-2 flex-wrap">
                 <input
-                  className="flex-1 min-w-[140px] border border-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent/40"
+                  className="flex-1 min-w-[140px] border border-border rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent/40"
                   placeholder="Search places (e.g. ramen)"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && doSearch()}
                 />
                 <input
-                  className="w-32 border border-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent/40"
+                  className="w-32 border border-border rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent/40"
                   placeholder="Location"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
@@ -227,7 +248,7 @@ export default function ItineraryView({ itinerary, onUpdate }: { itinerary: Itin
                   <button
                     key={i}
                     onClick={() => addCandidate(c)}
-                    className="w-full text-left p-2 rounded-lg border border-border hover:border-accent transition"
+                    className="w-full text-left p-3 rounded-xl border border-border hover:border-accent hover:bg-accent-soft transition"
                   >
                     <div className="font-medium text-sm">{c.name}</div>
                     <div className="text-xs text-muted">{c.address}</div>
@@ -241,17 +262,24 @@ export default function ItineraryView({ itinerary, onUpdate }: { itinerary: Itin
           ) : (
             <button
               onClick={() => setAdding(true)}
-              className="w-full py-2 rounded-lg border border-dashed border-border text-muted hover:border-accent no-print"
+              className="w-full py-3 rounded-xl border border-dashed border-border text-muted hover:border-accent hover:text-accent hover:bg-accent-soft no-print transition"
             >
               + Add stop
             </button>
           )}
-          {recalcing && <p className="text-sm text-muted">Recalculating...</p>}
+          {recalcing && <p className="text-sm text-muted">Recalculating travel times and costs...</p>}
         </div>
 
         {/* Map */}
         <div className="no-print">
-          <MapView stops={day.stops} day={day.day} />
+          <div className="sticky top-4">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="font-semibold">Map — Day {day.day}</h3>
+              <span className="text-xs text-muted">{day.stops.length} stops</span>
+            </div>
+            <MapView stops={day.stops} day={day.day} />
+            <p className="text-xs text-muted mt-2">Markers show stops in order.</p>
+          </div>
         </div>
       </div>
     </div>

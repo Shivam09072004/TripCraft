@@ -1,15 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --accent: #d97757;
-  --accent-dark: #b85a3a;
-  --accent-soft: #fde9e1;
-  --bg: #fbf7f2;
+  --accent: #e86a3a;
+  --accent-dark: #c84e22;
+  --accent-soft: #fde4d8;
+  --bg: #fbf6f1;
   --card: #ffffff;
-  --text: #2b2420;
-  --muted: #6b5f57;
-  --border: #e7dfd6;
+  --text: #241c17;
+  --muted: #6b5a50;
+  --border: #ece2d8;
   --success: #2f855a;
+  --shadow-sm: 0 2px 8px rgba(36, 28, 23, 0.05);
+  --shadow-md: 0 8px 24px rgba(36, 28, 23, 0.08);
+  --shadow-lg: 0 16px 48px rgba(36, 28, 23, 0.12);
 }
 
 html, body {
@@ -19,6 +22,7 @@ html, body {
 
 body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 .accent { color: var(--accent); }
@@ -28,42 +32,87 @@ body {
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 1rem;
-  box-shadow: 0 4px 16px rgba(43, 36, 32, 0.06);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
+.card-hover:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
 
 .btn-primary {
   background: var(--accent);
   color: #fff;
-  border-radius: 0.6rem;
-  padding: 0.6rem 1.2rem;
+  border-radius: 0.75rem;
+  padding: 0.7rem 1.4rem;
   font-weight: 600;
-  transition: background 0.15s;
+  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 4px 12px rgba(232, 106, 58, 0.3);
 }
-.btn-primary:hover { background: var(--accent-dark); }
-.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-primary:hover { background: var(--accent-dark); transform: translateY(-1px); box-shadow: 0 6px 16px rgba(232, 106, 58, 0.4); }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
 
 .btn-ghost {
   border: 1px solid var(--border);
-  border-radius: 0.6rem;
-  padding: 0.6rem 1.2rem;
+  border-radius: 0.75rem;
+  padding: 0.7rem 1.4rem;
   color: var(--muted);
-  transition: border-color 0.15s, color 0.15s;
+  background: #fff;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
-.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
 .chip {
-  padding: 0.4rem 0.9rem;
+  padding: 0.5rem 1rem;
   border-radius: 9999px;
   border: 1px solid var(--border);
   font-size: 0.875rem;
   transition: all 0.15s;
   cursor: pointer;
+  background: #fff;
 }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
 .chip.active {
   background: var(--accent);
   color: #fff;
   border-color: var(--accent);
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.gradient-hero {
+  background: radial-gradient(ellipse at top left, #fde4d8 0%, #fbf6f1 45%, #f5ebe3 100%);
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+.float { animation: float 4s ease-in-out infinite; }
+.float-slow { animation: float 6s ease-in-out infinite; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.5s ease-out both; }
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite;
 }
 
 @media print {
@@ -72,4 +121,11 @@ body {
 
 @media (max-width: 360px) {
   .max-w-6xl { padding-left: 0.75rem; padding-right: 0.75rem; }
+  h1 { font-size: 2rem; }
 }
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }

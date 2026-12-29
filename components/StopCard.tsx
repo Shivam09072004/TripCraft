@@ -1,12 +1,13 @@
 "use client";
 import { Stop } from "@/lib/types";
 
-const TYPE_LABEL: Record<string, string> = {
-  attraction: "Attraction",
-  food: "Food",
-  hotel: "Hotel",
-  transport: "Transport",
-  other: "Stop",
+const TYPE_META: Record<string, { label: string; icon: string; color: string }> = {
+  attraction: { label: "Attraction", icon: "🏛️", color: "bg-blue-50 text-blue-700" },
+  food: { label: "Food", icon: "🍽️", color: "bg-orange-50 text-orange-700" },
+  hotel: { label: "Hotel", icon: "🏨", color: "bg-purple-50 text-purple-700" },
+  transport: { label: "Transport", icon: "🚆", color: "bg-gray-100 text-gray-700" },
+  shopping: { label: "Shopping", icon: "🛍️", color: "bg-pink-50 text-pink-700" },
+  other: { label: "Stop", icon: "📍", color: "bg-gray-100 text-gray-700" },
 };
 
 export default function StopCard({
@@ -28,34 +29,40 @@ export default function StopCard({
   isFirst: boolean;
   isLast: boolean;
 }) {
+  const meta = TYPE_META[stop.type] || TYPE_META.other;
   return (
-    <div className="card p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-muted">#{index + 1}</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-accent-soft text-accent">{TYPE_LABEL[stop.type] || "Stop"}</span>
+    <div className="card p-4 hover:shadow-md transition group">
+      <div className="flex items-start gap-3">
+        <div className="flex flex-col items-center">
+          <div className="w-9 h-9 rounded-full bg-accent text-white flex items-center justify-center font-bold text-sm shadow-md">
+            {index + 1}
           </div>
-          <h4 className="font-semibold mt-1">{stop.name}</h4>
-          {stop.address && <p className="text-sm text-muted">{stop.address}</p>}
-          {stop.notes && <p className="text-sm mt-1">{stop.notes}</p>}
+          {!isLast && <div className="w-0.5 h-6 bg-border mt-1" />}
         </div>
-        <div className="text-right text-sm">
-          <div>{stop.duration_min} min</div>
-          <div className="font-medium">{stop.cost.toFixed(2)}</div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${meta.color}`}>{meta.icon} {meta.label}</span>
+          </div>
+          <h4 className="font-semibold mt-1.5 truncate">{stop.name}</h4>
+          {stop.address && <p className="text-xs text-muted mt-0.5 truncate">{stop.address}</p>}
+          {stop.notes && <p className="text-sm mt-2 text-text/80">{stop.notes}</p>}
+        </div>
+        <div className="text-right text-sm shrink-0">
+          <div className="text-muted text-xs">⏱ {stop.duration_min} min</div>
+          <div className="font-bold mt-1">{stop.cost.toFixed(2)}</div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2 mt-3 text-xs text-muted">
+      <div className="flex flex-wrap items-center gap-2 mt-3 text-xs text-muted pl-12">
         {index > 0 && (
-          <span className="px-2 py-1 bg-bg rounded">
-            Travel: {stop.travel_time_min} min · {stop.travel_distance_km} km
+          <span className="px-2 py-1 bg-bg rounded-full">
+            🚗 {stop.travel_time_min} min · {stop.travel_distance_km} km
           </span>
         )}
-        <div className="ml-auto flex gap-1 no-print">
-          <button onClick={onMoveUp} disabled={isFirst} className="px-2 py-1 rounded border border-border disabled:opacity-40" aria-label="Move up">↑</button>
-          <button onClick={onMoveDown} disabled={isLast} className="px-2 py-1 rounded border border-border disabled:opacity-40" aria-label="Move down">↓</button>
-          <button onClick={onRemove} className="px-2 py-1 rounded border border-red-200 text-red-600" aria-label="Remove">Remove</button>
-          <button onClick={onReplace} className="px-2 py-1 rounded border border-border text-muted" aria-label="Replace">Replace</button>
+        <div className="ml-auto flex gap-1 no-print opacity-60 group-hover:opacity-100 transition">
+          <button onClick={onMoveUp} disabled={isFirst} className="px-2 py-1 rounded-lg border border-border disabled:opacity-40 hover:border-accent" aria-label="Move up">↑</button>
+          <button onClick={onMoveDown} disabled={isLast} className="px-2 py-1 rounded-lg border border-border disabled:opacity-40 hover:border-accent" aria-label="Move down">↓</button>
+          <button onClick={onReplace} className="px-2 py-1 rounded-lg border border-border text-muted hover:border-accent" aria-label="Replace">Replace</button>
+          <button onClick={onRemove} className="px-2 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50" aria-label="Remove">Remove</button>
         </div>
       </div>
     </div>

@@ -17,8 +17,8 @@ if not OPENAI_API_KEY:
     OPENAI_MODEL = os.getenv("OPENAI_MODEL", "auto")
 else:
     OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-MAX_TOOL_CALLS = 40
-MAX_ITERATIONS = 12
+MAX_TOOL_CALLS = 60
+MAX_ITERATIONS = 24
 
 if OPENAI_API_KEY:
     kwargs = {"api_key": OPENAI_API_KEY}
@@ -83,6 +83,9 @@ def _system_prompt(trip: TripRequest) -> str:
         "- travel_time_min/distance for a stop = travel from previous stop to this stop (0 for first stop of day).\n"
         "- Cost estimates should be reasonable per-person estimates. Mark as estimates in UI; do not fabricate reviews/ratings.\n"
         "- Keep number of stops per day appropriate to the pace.\n"
+        f"- You MUST produce EXACTLY {trip.days} days in the JSON, numbered 1 through {trip.days}, each day with 3-4 realistic stops.\n"
+        f"- Each day must have a distinct title and a different set of places (do not repeat the same stops across days).\n"
+        "- Keep notes under 10 words. Keep the JSON compact.\n"
         "- Use the user's interests and pace.\n"
         f"- Destination: {trip.destination}. Days: {trip.days}. Travelers: {trip.travelers}. "
         f"Budget: {trip.budget} {trip.currency}. Pace: {trip.pace}. Interests: {', '.join(trip.interests) or 'general'}."
@@ -126,8 +129,8 @@ async def plan_trip(trip: TripRequest, progress: Optional[Callable[[str], None]]
     emit("Contacting the language model...")
 
     for iteration in range(MAX_ITERATIONS):
-        # force final answer if we've used many tool calls
-        use_tools = tool_calls_used < 8
+        # keep tools available long enough for multi-day trips
+        use_tools = tool_calls_used < 40
         try:
             kwargs = dict(model=OPENAI_MODEL, messages=messages, temperature=0.4)
             if use_tools:
@@ -182,24 +185,26 @@ async def plan_trip(trip: TripRequest, progress: Optional[Callable[[str], None]]
                 except Exception:
                     data = None
         if data is None:
-            # retry once with strict instruction
-            messages.append({"role": "assistant", "content": content})
-            messages.append({"role": "user", "content": "Your previous response was not valid JSON. Output ONLY the JSON object matching the schema, no other text."})
-            try:
-                resp2 = await asyncio.to_thread(client.chat.completions.create, model=OPENAI_MODEL, messages=messages, temperature=0.2)
-                c2 = (resp2.choices[0].message.content or "").strip()
-                if c2.startswith("```"):
-                    c2 = c2.strip("`")
-                    if c2.startswith("json"):
-                        c2 = c2[4:].strip()
+            for _retry in range(2):
+                messages.append({"role": "assistant", "content": content})
+                messages.append({"role": "user", "content": "Your previous response was not valid JSON. Output ONLY the JSON object matching the schema, no other text."})
                 try:
-                    data = json.loads(c2)
+                    resp2 = await asyncio.to_thread(client.chat.completions.create, model=OPENAI_MODEL, messages=messages, temperature=0.2)
+                    c2 = (resp2.choices[0].message.content or "").strip()
+                    if c2.startswith("```"):
+                        c2 = c2.strip("`")
+                        if c2.startswith("json"):
+                            c2 = c2[4:].strip()
+                    try:
+                        data = json.loads(c2)
+                    except Exception:
+                        s = c2.find("{"); e = c2.rfind("}")
+                        if s != -1 and e != -1:
+                            data = json.loads(c2[s:e+1])
                 except Exception:
-                    s = c2.find("{"); e = c2.rfind("}")
-                    if s != -1 and e != -1:
-                        data = json.loads(c2[s:e+1])
-            except Exception:
-                data = None
+                    data = None
+                if data is not None:
+                    break
         if data is None:
             raise RuntimeError("LLM returned invalid JSON. Please retry.")
 
@@ -207,10 +212,13 @@ async def plan_trip(trip: TripRequest, progress: Optional[Callable[[str], None]]
         for d in data.get("days", []):
             stops = []
             for s in d.get("stops", []):
+                _t = s.get("type", "attraction")
+                if _t not in ("attraction", "food", "hotel", "transport", "other"):
+                    _t = "attraction"
                 stops.append(Stop(
                     id=str(uuid.uuid4()),
                     name=s.get("name", "Stop"),
-                    type=s.get("type", "attraction"),
+                    type=_t,
                     address=s.get("address", ""),
                     lat=float(s.get("lat", 0) or 0),
                     lng=float(s.get("lng", 0) or 0),
@@ -221,6 +229,15 @@ async def plan_trip(trip: TripRequest, progress: Optional[Callable[[str], None]]
                     travel_distance_km=float(s.get("travel_distance_km", 0) or 0),
                 ))
             days.append(Day(day=int(d.get("day", len(days)+1)), title=d.get("title", ""), stops=stops))
+
+        # Ensure one entry per requested day
+        if len(days) < trip.days:
+            for i in range(len(days) + 1, trip.days + 1):
+                days.append(Day(day=i, title=f"Day {i}", stops=[]))
+        # Re-number sequentially
+        for i, d in enumerate(days[:trip.days], start=1):
+            d.day = i
+        days = days[:trip.days]
 
         it = Itinerary(
             destination=trip.destination,
