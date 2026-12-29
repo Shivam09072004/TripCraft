@@ -1,268 +1,29 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import TripForm from "@/components/TripForm";
 import LoadingScreen from "@/components/LoadingScreen";
 import ItineraryView from "@/components/ItineraryView";
 import { planTrip } from "@/lib/api";
 import { TripInput, Itinerary } from "@/lib/types";
 
-interface RecentPlan {
-  id: string;
-  title: string;
-  days: number;
-  destination: string;
-  style: string;
-  image: string;
-  input: TripInput;
-}
-
-const RECENT_PLANS: RecentPlan[] = [
-  {
-    id: "1",
-    title: "6 Days Adventure in Chile",
-    days: 6,
-    destination: "Chile",
-    style: "Adventure and Outdoor",
-    image: "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=600&q=80",
-    input: { destination: "Chile", days: 6, budget: 1500, currency: "USD", travelers: 2, interests: ["Adventure", "Nature"], pace: "moderate" },
-  },
-  {
-    id: "2",
-    title: "4-Day Family-Friendly Trip in South Africa 🌴",
-    days: 4,
-    destination: "South Africa",
-    style: "Family-Friendly",
-    image: "https://images.unsplash.com/photo-1580060839134-75a5edca2e99?auto=format&fit=crop&w=600&q=80",
-    input: { destination: "South Africa", days: 4, budget: 1200, currency: "USD", travelers: 4, interests: ["Family", "Nature"], pace: "relaxed" },
-  },
-  {
-    id: "3",
-    title: "5-Day Family-Friendly Trip to Egypt",
-    days: 5,
-    destination: "Egypt",
-    style: "Family-Friendly",
-    image: "https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=600&q=80",
-    input: { destination: "Egypt", days: 5, budget: 1300, currency: "USD", travelers: 3, interests: ["History", "Family"], pace: "moderate" },
-  },
-  {
-    id: "4",
-    title: "5-Day Romantic Getaway in Cusco",
-    days: 5,
-    destination: "Cusco",
-    style: "Romantic for Couples",
-    image: "https://images.unsplash.com/photo-1526392060635-9d6019884377?auto=format&fit=crop&w=600&q=80",
-    input: { destination: "Cusco, Peru", days: 5, budget: 1400, currency: "USD", travelers: 2, interests: ["History", "Local culture"], pace: "moderate" },
-  },
-  {
-    id: "5",
-    title: "3-Day Relaxing Trip to Jaffa",
-    days: 3,
-    destination: "Jaffa",
-    style: "Relaxation",
-    image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=600&q=80",
-    input: { destination: "Jaffa, Israel", days: 3, budget: 800, currency: "USD", travelers: 2, interests: ["Relaxation", "Food"], pace: "relaxed" },
-  },
-  {
-    id: "6",
-    title: "4 Days in Family-Friendly Zimbabwe",
-    days: 4,
-    destination: "Zimbabwe",
-    style: "Family-Friendly",
-    image: "https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=600&q=80",
-    input: { destination: "Zimbabwe", days: 4, budget: 1100, currency: "USD", travelers: 4, interests: ["Nature", "Family"], pace: "moderate" },
-  },
-  {
-    id: "7",
-    title: "5-Day Relaxation Trip in Poland",
-    days: 5,
-    destination: "Poland",
-    style: "Relaxation",
-    image: "https://images.unsplash.com/photo-1519197924294-4ba991a11128?auto=format&fit=crop&w=600&q=80",
-    input: { destination: "Poland", days: 5, budget: 900, currency: "USD", travelers: 2, interests: ["Relaxation", "History"], pace: "relaxed" },
-  },
-  {
-    id: "8",
-    title: "4-Day Relaxation Trip in Miami",
-    days: 4,
-    destination: "Miami",
-    style: "Relaxation",
-    image: "https://images.unsplash.com/photo-1506966953602-c20cc11f75e3?auto=format&fit=crop&w=600&q=80",
-    input: { destination: "Miami, USA", days: 4, budget: 1200, currency: "USD", travelers: 2, interests: ["Relaxation", "Nightlife"], pace: "moderate" },
-  },
-  {
-    id: "9",
-    title: "Family-Friendly Bangalore Urban Itinerary for 3 Days",
-    days: 3,
-    destination: "Bangalore Urban",
-    style: "Family-Friendly",
-    image: "https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&w=600&q=80",
-    input: { destination: "Bangalore Urban, Karnataka, India", days: 3, budget: 600, currency: "INR", travelers: 3, interests: ["Family", "Food"], pace: "moderate" },
-  },
-  {
-    id: "10",
-    title: "2-Day Family-Friendly Trip in Bangalore Urban",
-    days: 2,
-    destination: "Bangalore Urban",
-    style: "Family-Friendly",
-    image: "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=600&q=80",
-    input: { destination: "Bangalore Urban, Karnataka, India", days: 2, budget: 500, currency: "INR", travelers: 2, interests: ["Family", "Local culture"], pace: "relaxed" },
-  },
-  {
-    id: "11",
-    title: "1 Day Trip to Manilla with Family-Friendly Activities",
-    days: 1,
-    destination: "Manilla",
-    style: "Family-Friendly",
-    image: "https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&fit=crop&w=600&q=80",
-    input: { destination: "Manila, Philippines", days: 1, budget: 300, currency: "USD", travelers: 2, interests: ["Family", "History"], pace: "moderate" },
-  },
-  {
-    id: "12",
-    title: "2-Day Family-Friendly Trip to Manilla 🌴",
-    days: 2,
-    destination: "Manilla",
-    style: "Family-Friendly",
-    image: "https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&fit=crop&w=600&q=80",
-    input: { destination: "Manila, Philippines", days: 2, budget: 450, currency: "USD", travelers: 3, interests: ["Family", "Food"], pace: "moderate" },
-  },
+interface RecentPlan { id:string; title:string; days:number; destination:string; style:string; image:string; input:TripInput; }
+const RECENT_PLANS:RecentPlan[]=[
+ {id:"1",title:"6 Days Adventure in Chile",days:6,destination:"Chile",style:"Adventure and Outdoor",image:"https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=600&q=80",input:{destination:"Chile",days:6,budget:1500,currency:"USD",travelers:2,interests:["Adventure","Nature"],pace:"moderate"}},
+ {id:"2",title:"4-Day Family-Friendly Trip in South Africa",days:4,destination:"South Africa",style:"Family-Friendly",image:"https://images.unsplash.com/photo-1580060839134-75a5edca2e99?auto=format&fit=crop&w=600&q=80",input:{destination:"South Africa",days:4,budget:1200,currency:"USD",travelers:4,interests:["Family","Nature"],pace:"relaxed"}},
+ {id:"3",title:"5-Day Family-Friendly Trip to Egypt",days:5,destination:"Egypt",style:"Family-Friendly",image:"https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=600&q=80",input:{destination:"Egypt",days:5,budget:1300,currency:"USD",travelers:3,interests:["History","Family"],pace:"moderate"}},
+ {id:"4",title:"5-Day Romantic Getaway in Cusco",days:5,destination:"Cusco",style:"Romantic",image:"https://images.unsplash.com/photo-1526392060635-9d6019884377?auto=format&fit=crop&w=600&q=80",input:{destination:"Cusco, Peru",days:5,budget:1400,currency:"USD",travelers:2,interests:["History","Local culture"],pace:"moderate"}},
+ {id:"5",title:"3-Day Reset in Jaffa",days:3,destination:"Jaffa",style:"Relaxation",image:"https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=600&q=80",input:{destination:"Jaffa, Israel",days:3,budget:800,currency:"USD",travelers:2,interests:["Relaxation","Food"],pace:"relaxed"}},
+ {id:"6",title:"4 Days in Zimbabwe",days:4,destination:"Zimbabwe",style:"Family-Friendly",image:"https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=600&q=80",input:{destination:"Zimbabwe",days:4,budget:1100,currency:"USD",travelers:4,interests:["Nature","Family"],pace:"moderate"}},
+ {id:"7",title:"5-Day Slow Escape in Poland",days:5,destination:"Poland",style:"Relaxation",image:"https://images.unsplash.com/photo-1519197924294-4ba991a11128?auto=format&fit=crop&w=600&q=80",input:{destination:"Poland",days:5,budget:900,currency:"USD",travelers:2,interests:["Relaxation","History"],pace:"relaxed"}},
+ {id:"8",title:"4 Days of Sun in Miami",days:4,destination:"Miami",style:"Relaxation",image:"https://images.unsplash.com/photo-1506966953602-c20cc11f75e3?auto=format&fit=crop&w=600&q=80",input:{destination:"Miami, USA",days:4,budget:1200,currency:"USD",travelers:2,interests:["Relaxation","Nightlife"],pace:"moderate"}},
 ];
-
-export default function Home() {
-  const [loading, setLoading] = useState(false);
-  const [progress, setProgress] = useState("");
-  const [error, setError] = useState("");
-  const [itinerary, setItinerary] = useState<Itinerary | null>(null);
-  const [seedInput, setSeedInput] = useState<Partial<TripInput> | undefined>();
-
-  async function handleSubmit(input: TripInput) {
-    setLoading(true);
-    setError("");
-    setProgress("Starting...");
-    try {
-      const it = await planTrip(input, (m) => setProgress(m));
-      setItinerary(it);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (e: any) {
-      setError(e.message || "Something went wrong. Please retry.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function reset() {
-    setItinerary(null);
-    setError("");
-    setSeedInput(undefined);
-  }
-
-  function handleSelectRecent(plan: RecentPlan) {
-    setSeedInput(plan.input);
-    setItinerary(null);
-    setError("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  return (
-    <main className="min-h-screen bg-white text-text">
-      {/* Top centered container */}
-      <div className="max-w-3xl mx-auto px-4 pt-10 pb-20">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-gray-900">
-            AI Trip Planner <span className="inline-block">🌴</span>
-          </h1>
-          <p className="text-sm md:text-base text-purple-700 mt-1.5 font-medium">
-            Plan your dream trip with personalized itineraries.
-          </p>
-        </div>
-
-        {/* Error banner */}
-        {error && (
-          <div className="mb-6 p-4 rounded-xl border border-red-200 bg-red-50 text-red-700 flex items-center justify-between gap-3 text-sm">
-            <span>⚠️ {error}</span>
-            <button onClick={() => setError("")} className="underline font-medium">
-              Dismiss
-            </button>
-          </div>
-        )}
-
-        {loading && (
-          <div className="card p-8 mb-8">
-            <LoadingScreen message={progress} />
-          </div>
-        )}
-
-        {!loading && !itinerary && (
-          <>
-            {/* Search / Form bar */}
-            <div className="mb-10">
-              <TripForm
-                onSubmit={handleSubmit}
-                loading={loading}
-                seedDestination={seedInput?.destination}
-                seedDays={seedInput?.days}
-                seedStyle={seedInput?.interests?.[0]}
-              />
-            </div>
-
-            {/* Recently Created Trip Plans Card */}
-            <div className="border border-gray-200 rounded-2xl bg-white shadow-sm p-5 md:p-7">
-              <h2 className="text-xl md:text-2xl font-semibold text-center text-gray-900 mb-6">
-                Recently Created Trip Plans
-              </h2>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                {RECENT_PLANS.map((plan) => (
-                  <button
-                    key={plan.id}
-                    onClick={() => handleSelectRecent(plan)}
-                    className="group text-left border border-gray-200 rounded-xl overflow-hidden bg-white hover:shadow-md hover:border-purple-300 transition flex flex-col"
-                  >
-                    <div className="aspect-[4/3] w-full overflow-hidden bg-gray-100">
-                      <img
-                        src={plan.image}
-                        alt={plan.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                        loading="lazy"
-                      />
-                    </div>
-                    <div className="p-3 flex flex-col flex-1">
-                      <h3 className="text-xs font-semibold text-gray-900 leading-snug line-clamp-2 mb-2">
-                        {plan.title}
-                      </h3>
-                      <div className="mt-auto flex flex-wrap gap-1.5">
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 font-medium">
-                          {plan.days} {plan.days === 1 ? "day" : "days"}
-                        </span>
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 font-medium truncate max-w-[100px]">
-                          {plan.destination}
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </>
-        )}
-
-        {!loading && itinerary && (
-          <div className="fade-up">
-            <div className="flex items-center justify-between mb-4 no-print gap-3 flex-wrap">
-              <div>
-                <h2 className="text-2xl md:text-3xl font-bold">{itinerary.destination}</h2>
-                <p className="text-sm text-muted">
-                  {itinerary.days} days · {itinerary.travelers} traveller{itinerary.travelers > 1 ? "s" : ""} · {itinerary.currency}
-                </p>
-              </div>
-              <button onClick={reset} className="btn-ghost text-sm">
-                ← New trip
-              </button>
-            </div>
-            <ItineraryView itinerary={itinerary} onUpdate={setItinerary} />
-          </div>
-        )}
-      </div>
-    </main>
-  );
+export default function Home(){
+ const[loading,setLoading]=useState(false),[progress,setProgress]=useState(""),[error,setError]=useState(""),[itinerary,setItinerary]=useState<Itinerary|null>(null),[seedInput,setSeedInput]=useState<Partial<TripInput>|undefined>();
+ async function handleSubmit(input:TripInput){setLoading(true);setError("");setProgress("Starting...");try{const it=await planTrip(input,setProgress);setItinerary(it);window.scrollTo({top:0,behavior:"smooth"});}catch(e:unknown){setError(e instanceof Error?e.message:"Something went wrong. Please retry.");}finally{setLoading(false);}}
+ function reset(){setItinerary(null);setError("");setSeedInput(undefined);} function choose(p:RecentPlan){setSeedInput(p.input);setItinerary(null);setError("");window.scrollTo({top:0,behavior:"smooth"});}
+ return <main className="min-h-screen text-text"><div className="mx-auto max-w-6xl px-5 pb-20 pt-6 md:px-8 md:pt-8">
+  <nav className="mb-12 flex items-center justify-between"><button onClick={reset} className="flex items-center gap-2.5 text-left"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-lg text-white shadow-lg shadow-orange-200">✦</span><span className="text-lg font-bold tracking-tight">tripcraft</span></button><div className="hidden items-center gap-7 text-sm text-muted md:flex"><span>AI-powered planning</span><span>Made for curious travellers</span></div><span className="rounded-full border border-border bg-white px-3 py-1.5 text-xs font-semibold text-muted">BETA</span></nav>
+  {!itinerary&&!loading&&<section className="fade-up"><div className="mx-auto max-w-4xl text-center"><p className="mb-4 text-xs font-bold uppercase tracking-[.24em] text-accent">Your next story starts here</p><h1 className="mx-auto max-w-3xl text-5xl font-black leading-[.98] tracking-[-.06em] text-[#173b4d] md:text-7xl">Go somewhere<br/><em className="font-serif font-medium text-accent">worth remembering.</em></h1><p className="mx-auto mt-6 max-w-xl text-base leading-7 text-muted md:text-lg">Tell us what you’re in the mood for. We’ll turn it into a thoughtful itinerary with real places, sensible routes, and room for serendipity.</p></div><div className="mx-auto mt-12 max-w-5xl rounded-[2rem] border border-border bg-white p-5 shadow-[0_24px_70px_rgba(23,32,42,.09)] md:p-8"><div className="mb-7 flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-accent">Plan a trip</p><h2 className="mt-1 text-2xl font-bold text-[#173b4d]">Where will you wander?</h2></div><span className="hidden rounded-full bg-[#f5f1ea] px-3 py-1.5 text-xs font-semibold text-muted sm:block">Takes about 30 seconds</span></div><TripForm onSubmit={handleSubmit} loading={loading} seedDestination={seedInput?.destination} seedDays={seedInput?.days} seedStyle={seedInput?.interests?.[0]}/><div className="mt-7 flex flex-wrap gap-2 text-xs text-muted"><span className="mr-1 py-1 font-semibold">Try:</span>{["Kyoto, Japan","Lisbon, Portugal","Marrakech, Morocco"].map(x=><button key={x} onClick={()=>setSeedInput({destination:x})} className="rounded-full border border-border px-3 py-1 transition hover:border-accent hover:text-accent">{x}</button>)}</div></div><div className="mx-auto mt-20 max-w-5xl"><div className="mb-7 flex items-end justify-between"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-accent">A little inspiration</p><h2 className="mt-1 text-3xl font-bold text-[#173b4d]">Trips made with TripCraft</h2></div><span className="text-sm text-muted">Pick one to remix it →</span></div><div className="grid grid-cols-2 gap-4 md:grid-cols-4">{RECENT_PLANS.map(p=><button key={p.id} onClick={()=>choose(p)} className="group overflow-hidden rounded-2xl border border-border bg-white text-left transition hover:-translate-y-1 hover:shadow-[0_16px_35px_rgba(23,32,42,.12)]"><div className="relative aspect-[4/3] overflow-hidden"><img src={p.image} alt={p.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"/><span className="absolute left-2.5 top-2.5 rounded-full bg-white/90 px-2 py-1 text-[10px] font-bold text-[#173b4d]">{p.days} {p.days===1?"DAY":"DAYS"}</span></div><div className="p-3.5"><p className="text-[10px] font-bold uppercase tracking-wider text-accent">{p.destination}</p><h3 className="mt-1 text-sm font-bold leading-snug text-[#173b4d] line-clamp-2">{p.title}</h3><p className="mt-3 text-xs text-muted">{p.style}</p></div></button>)}</div></div></section>}
+  {error&&<div className="mx-auto mb-6 max-w-4xl rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">⚠️ {error} <button onClick={()=>setError("")} className="ml-2 font-semibold underline">Dismiss</button></div>}{loading&&<div className="mx-auto max-w-4xl rounded-[2rem] border border-border bg-white p-8 shadow-[0_24px_70px_rgba(23,32,42,.09)]"><LoadingScreen message={progress}/></div>}{!loading&&itinerary&&<div className="fade-up mx-auto max-w-5xl"><div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-accent">Your itinerary</p><h2 className="mt-1 text-4xl font-black tracking-tight text-[#173b4d]">{itinerary.destination}</h2><p className="mt-2 text-sm text-muted">{itinerary.days} days · {itinerary.travelers} traveller{itinerary.travelers>1?"s":""} · {itinerary.currency}</p></div><button onClick={reset} className="btn-ghost text-sm">← Plan another trip</button></div><ItineraryView itinerary={itinerary} onUpdate={setItinerary}/></div>}
+ </div><footer className="border-t border-border py-6 text-center text-xs text-muted">TripCraft · thoughtful travel, one day at a time</footer></main>;
 }

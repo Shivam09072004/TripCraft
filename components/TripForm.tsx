@@ -137,7 +137,7 @@ export default function TripForm({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
         {/* 1. Travel days */}
         <div className="md:col-span-3 relative">
-          <label className="block text-sm font-medium text-gray-800 mb-2">
+          <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#68727d]">
             Travel days
           </label>
           <button
@@ -147,14 +147,14 @@ export default function TripForm({
               setStyleOpen(false);
               setDestOpen(false);
             }}
-            className="w-full h-12 px-4 rounded-xl border border-gray-300 bg-white flex items-center justify-between text-sm text-gray-900 hover:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-200 transition"
+            className="w-full h-12 px-4 rounded-xl border border-border bg-[#fbfaf7] flex items-center justify-between text-sm text-text hover:border-accent focus:outline-none focus:ring-2 focus:ring-[#fff0eb] transition"
           >
             <span>{days ? `${days} ${days === 1 ? "day" : "days"}` : "Travel days"}</span>
             <span className="text-gray-400 text-xs">⌄</span>
           </button>
 
           {daysOpen && (
-            <div className="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg py-1 max-h-60 overflow-auto">
+            <div className="absolute z-30 mt-2 w-full bg-white border border-border rounded-2xl shadow-[0_18px_40px_rgba(23,32,42,.12)] py-1 max-h-60 overflow-auto">
               {DAY_OPTIONS.map((d) => (
                 <button
                   key={d}
@@ -163,8 +163,8 @@ export default function TripForm({
                     setDays(d);
                     setDaysOpen(false);
                   }}
-                  className={`w-full text-left px-4 py-2.5 text-sm hover:bg-gray-100 transition ${
-                    days === d ? "bg-gray-100 font-semibold text-gray-900" : "text-gray-700"
+                  className={`w-full text-left px-4 py-2.5 text-sm hover:bg-accent-soft transition ${
+                    days === d ? "bg-accent-soft font-semibold text-accent-dark" : "text-muted"
                   }`}
                 >
                   {d} {d === 1 ? "day" : "days"}
@@ -176,7 +176,7 @@ export default function TripForm({
 
         {/* 2. Destination */}
         <div className="md:col-span-4 relative">
-          <label className="block text-sm font-medium text-gray-800 mb-2">
+          <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#68727d]">
             Destination
           </label>
           <div className="relative">
@@ -191,7 +191,7 @@ export default function TripForm({
                 if (suggestions.length === 0) setSuggestions(FALLBACK_SUGGESTIONS.slice(0, 5));
               }}
               placeholder="Destination"
-              className="w-full h-12 pl-4 pr-10 rounded-xl border border-gray-300 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition"
+              className="w-full h-12 pl-4 pr-10 rounded-xl border border-border bg-[#fbfaf7] text-sm text-text placeholder:text-[#9aa1a8] focus:outline-none focus:border-accent focus:ring-2 focus:ring-[#fff0eb] transition"
             />
             {destination ? (
               <button
@@ -213,9 +213,9 @@ export default function TripForm({
           </div>
 
           {destOpen && (
-            <div className="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden max-h-64 overflow-y-auto">
+            <div className="absolute z-30 mt-2 w-full bg-white border border-border rounded-2xl shadow-[0_18px_40px_rgba(23,32,42,.12)] overflow-hidden max-h-64 overflow-y-auto">
               {searching && (
-                <div className="px-4 py-3 text-xs text-gray-500">Searching places...</div>
+                <div className="px-4 py-3 text-xs text-muted">Searching places...</div>
               )}
               {!searching &&
                 suggestions.map((s, idx) => (
@@ -226,8 +226,8 @@ export default function TripForm({
                       setDestination(s);
                       setDestOpen(false);
                     }}
-                    className={`w-full text-left px-4 py-3 text-sm hover:bg-gray-100 transition border-b border-gray-100 last:border-0 ${
-                      idx === 0 ? "bg-gray-100/80 font-medium text-gray-900" : "text-gray-800"
+                    className={`w-full text-left px-4 py-3 text-sm hover:bg-accent-soft transition border-b border-border last:border-0 ${
+                      idx === 0 ? "bg-accent-soft font-medium text-text" : "text-text"
                     }`}
                   >
                     {s}
@@ -239,7 +239,7 @@ export default function TripForm({
 
         {/* 3. Travel style */}
         <div className="md:col-span-3 relative">
-          <label className="block text-sm font-medium text-gray-800 mb-2">
+          <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#68727d]">
             Travel style
           </label>
           <div className="relative">
@@ -250,7 +250,7 @@ export default function TripForm({
                 setDaysOpen(false);
                 setDestOpen(false);
               }}
-              className="w-full h-12 pl-4 pr-9 rounded-xl border border-gray-300 bg-white flex items-center justify-between text-sm text-gray-900 hover:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-200 transition"
+              className="w-full h-12 pl-4 pr-9 rounded-xl border border-border bg-[#fbfaf7] flex items-center justify-between text-sm text-text hover:border-accent focus:outline-none focus:ring-2 focus:ring-[#fff0eb] transition"
             >
               <span className={`truncate ${!travelStyle ? "text-gray-400" : "text-gray-900"}`}>
                 {travelStyle || "Travel style"}
@@ -273,7 +273,7 @@ export default function TripForm({
           </div>
 
           {styleOpen && (
-            <div className="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg py-1 max-h-64 overflow-auto">
+            <div className="absolute z-30 mt-2 w-full bg-white border border-border rounded-2xl shadow-[0_18px_40px_rgba(23,32,42,.12)] py-1 max-h-64 overflow-auto">
               {TRAVEL_STYLES.map((s) => (
                 <button
                   key={s.label}
@@ -282,8 +282,8 @@ export default function TripForm({
                     setTravelStyle(s.label);
                     setStyleOpen(false);
                   }}
-                  className={`w-full text-left px-4 py-2.5 text-sm hover:bg-gray-100 transition ${
-                    travelStyle === s.label ? "bg-gray-100 font-semibold text-gray-900" : "text-gray-800"
+                  className={`w-full text-left px-4 py-2.5 text-sm hover:bg-accent-soft transition ${
+                    travelStyle === s.label ? "bg-accent-soft font-semibold text-accent-dark" : "text-text"
                   }`}
                 >
                   {s.label}
@@ -299,10 +299,10 @@ export default function TripForm({
             type="button"
             onClick={submit}
             disabled={loading}
-            className="w-full md:w-auto h-12 px-6 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition disabled:opacity-60"
+            className="w-full md:w-auto h-12 px-7 rounded-xl bg-accent hover:bg-[#d9573d] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-orange-100 transition disabled:opacity-60"
           >
-            <span>✨</span>
-            <span>{loading ? "Running..." : "Run"}</span>
+            <span>✦</span>
+            <span>{loading ? "Planning..." : "Build my trip"}</span>
           </button>
         </div>
       </div>
