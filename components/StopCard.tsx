@@ -30,39 +30,79 @@ export default function StopCard({
   isLast: boolean;
 }) {
   const meta = TYPE_META[stop.type] || TYPE_META.other;
+
   return (
-    <div className="card p-4 hover:shadow-md transition group">
+    <div className="card p-4 hover:shadow-md transition group relative">
       <div className="flex items-start gap-3">
         <div className="flex flex-col items-center">
-          <div className="w-9 h-9 rounded-full bg-accent text-white flex items-center justify-center font-bold text-sm shadow-md">
+          <div className="w-9 h-9 rounded-full bg-accent text-white flex items-center justify-center font-bold text-sm shadow-md ring-4 ring-accent-soft/60">
             {index + 1}
           </div>
           {!isLast && <div className="w-0.5 h-6 bg-border mt-1" />}
         </div>
+
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${meta.color}`}>{meta.icon} {meta.label}</span>
+            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${meta.color}`}>
+              {meta.icon} {meta.label}
+            </span>
           </div>
           <h4 className="font-semibold mt-1.5 truncate">{stop.name}</h4>
-          {stop.address && <p className="text-xs text-muted mt-0.5 truncate">{stop.address}</p>}
-          {stop.notes && <p className="text-sm mt-2 text-text/80">{stop.notes}</p>}
+          {stop.address && (
+            <p className="text-xs text-muted mt-0.5 truncate">📍 {stop.address}</p>
+          )}
+          {stop.notes && (
+            <p className="text-sm mt-2 text-text/80 leading-relaxed">{stop.notes}</p>
+          )}
         </div>
+
         <div className="text-right text-sm shrink-0">
-          <div className="text-muted text-xs">⏱ {stop.duration_min} min</div>
+          <div className="text-muted text-xs flex items-center justify-end gap-1">
+            <span>⏱</span>
+            <span>{stop.duration_min} min</span>
+          </div>
           <div className="font-bold mt-1">{stop.cost.toFixed(2)}</div>
         </div>
       </div>
+
       <div className="flex flex-wrap items-center gap-2 mt-3 text-xs text-muted pl-12">
         {index > 0 && (
-          <span className="px-2 py-1 bg-bg rounded-full">
+          <span className="px-2.5 py-1 bg-bg rounded-full border border-border/60">
             🚗 {stop.travel_time_min} min · {stop.travel_distance_km} km
           </span>
         )}
-        <div className="ml-auto flex gap-1 no-print opacity-60 group-hover:opacity-100 transition">
-          <button onClick={onMoveUp} disabled={isFirst} className="px-2 py-1 rounded-lg border border-border disabled:opacity-40 hover:border-accent" aria-label="Move up">↑</button>
-          <button onClick={onMoveDown} disabled={isLast} className="px-2 py-1 rounded-lg border border-border disabled:opacity-40 hover:border-accent" aria-label="Move down">↓</button>
-          <button onClick={onReplace} className="px-2 py-1 rounded-lg border border-border text-muted hover:border-accent" aria-label="Replace">Replace</button>
-          <button onClick={onRemove} className="px-2 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50" aria-label="Remove">Remove</button>
+
+        <div className="ml-auto flex gap-1 no-print opacity-70 group-hover:opacity-100 transition">
+          <button
+            onClick={onMoveUp}
+            disabled={isFirst}
+            className="px-2 py-1 rounded-lg border border-border disabled:opacity-30 hover:border-accent hover:text-accent transition"
+            aria-label="Move up"
+          >
+            ↑
+          </button>
+          <button
+            onClick={onMoveDown}
+            disabled={isLast}
+            className="px-2 py-1 rounded-lg border border-border disabled:opacity-30 hover:border-accent hover:text-accent transition"
+            aria-label="Move down"
+          >
+            ↓
+          </button>
+          <button
+            onClick={onReplace}
+            className="px-2 py-1 rounded-lg border border-border text-muted hover:border-accent hover:text-accent transition"
+            aria-label="Replace"
+          >
+            Replace
+          </button>
+          <button
+            onClick={onRemove}
+            className="px-2 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition"
+            aria-label="Remove"
+          >
+            Remove
+          </button>
         </div>
       </div>
     </div>
