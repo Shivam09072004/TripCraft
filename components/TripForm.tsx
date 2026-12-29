@@ -1,297 +1,310 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { TripInput } from "@/lib/types";
+import { searchPlaces } from "@/lib/api";
 
-const INTERESTS = [
-  { label: "History", icon: "🏛️" },
-  { label: "Food", icon: "🍜" },
-  { label: "Nature", icon: "🌿" },
-  { label: "Art", icon: "🎨" },
-  { label: "Nightlife", icon: "🌙" },
-  { label: "Shopping", icon: "🛍️" },
-  { label: "Adventure", icon: "🧗" },
-  { label: "Relaxation", icon: "🧘" },
-  { label: "Family", icon: "👨‍👩‍👧" },
-  { label: "Photography", icon: "📸" },
-  { label: "Local culture", icon: "🎭" },
+const DAY_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 10, 14];
+
+const TRAVEL_STYLES = [
+  { label: "Relaxation", interest: "Relaxation" },
+  { label: "Cultural and Historical", interest: "History" },
+  { label: "Romantic for Couples", interest: "Relaxation" },
+  { label: "Family-Friendly", interest: "Family" },
+  { label: "Adventure and Outdoor", interest: "Adventure" },
+  { label: "Food & Local Culture", interest: "Food" },
 ];
 
-const CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD"];
-
-const PACE_DESC: Record<string, string> = {
-  relaxed: "Fewer stops, more downtime",
-  moderate: "Balanced day, 3-4 stops",
-  packed: "Maximize sights, 5+ stops",
-};
-
-const PACE_ICONS: Record<string, string> = {
-  relaxed: "🌴",
-  moderate: "⚖️",
-  packed: "⚡",
-};
-
-const STEP_LABELS = ["Destination", "Budget", "Interests"];
+const FALLBACK_SUGGESTIONS = [
+  "Bangalore Urban, Karnataka, 560003, India",
+  "Bengaluru, Bangalore North, Karnataka, India",
+  "Kyoto, Japan",
+  "Lisbon, Portugal",
+  "Reykjavik, Iceland",
+  "Marrakech, Morocco",
+];
 
 export default function TripForm({
   onSubmit,
   loading,
   seedDestination,
+  seedDays,
+  seedStyle,
 }: {
   onSubmit: (v: TripInput) => void;
   loading: boolean;
   seedDestination?: string;
+  seedDays?: number;
+  seedStyle?: string;
 }) {
+  const [days, setDays] = useState<number>(4);
+  const [destination, setDestination] = useState("");
+  const [travelStyle, setTravelStyle] = useState("");
+  const [budget] = useState(1000);
+  const [currency] = useState("USD");
+  const [travelers] = useState(1);
+
+  // Dropdown states
+  const [daysOpen, setDaysOpen] = useState(false);
+  const [styleOpen, setStyleOpen] = useState(false);
+  const [destOpen, setDestOpen] = useState(false);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  const formRef = useRef<HTMLDivElement>(null);
+  const searchTimer = useRef<any>(null);
+
   useEffect(() => {
-    if (seedDestination) setDestination(seedDestination);
+    if (seedDestination) {
+      setDestination(seedDestination);
+      setDestOpen(false);
+    }
   }, [seedDestination]);
 
-  const [step, setStep] = useState(0);
-  const [destination, setDestination] = useState("");
-  const [days, setDays] = useState(5);
-  const [startDate, setStartDate] = useState("");
-  const [budget, setBudget] = useState(1000);
-  const [currency, setCurrency] = useState("USD");
-  const [travelers, setTravelers] = useState(1);
-  const [interests, setInterests] = useState<string[]>([]);
-  const [pace, setPace] = useState<TripInput["pace"]>("moderate");
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (seedDays) setDays(seedDays);
+  }, [seedDays]);
 
-  function toggleInterest(i: string) {
-    setInterests((prev) =>
-      prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]
-    );
-  }
-
-  function validateStep(s: number): boolean {
-    const e: Record<string, string> = {};
-    if (s === 0) {
-      if (destination.trim().length < 2) e.destination = "Enter a destination.";
-      if (days < 1 || days > 14) e.days = "Days must be 1-14.";
+  useEffect(() => {
+    if (seedStyle) {
+      const match = TRAVEL_STYLES.find(
+        (s) => s.label.toLowerCase().includes(seedStyle.toLowerCase()) || s.interest.toLowerCase() === seedStyle.toLowerCase()
+      );
+      if (match) setTravelStyle(match.label);
     }
-    if (s === 1) {
-      if (budget < 0) e.budget = "Budget must be 0 or more.";
-      if (travelers < 1) e.travelers = "At least 1 traveller.";
-    }
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  }
+  }, [seedStyle]);
 
-  function next() {
-    if (validateStep(step)) setStep((s) => Math.min(s + 1, 2));
-  }
-  function back() {
-    setErrors({});
-    setStep((s) => Math.max(s - 1, 0));
+  // Close dropdowns on outside click
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (formRef.current && !formRef.current.contains(e.target as Node)) {
+        setDaysOpen(false);
+        setStyleOpen(false);
+        setDestOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  // Debounced destination search (uses your existing searchPlaces API if available)
+  function handleDestinationChange(val: string) {
+    setDestination(val);
+    setDestOpen(true);
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    if (val.trim().length < 2) {
+      setSuggestions(FALLBACK_SUGGESTIONS.slice(0, 5));
+      return;
+    }
+    searchTimer.current = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const r = await searchPlaces(val.trim(), "");
+        if (r?.results?.length) {
+          setSuggestions(r.results.map((x: any) => x.address || x.name));
+        } else {
+          const filtered = FALLBACK_SUGGESTIONS.filter((s) =>
+            s.toLowerCase().includes(val.toLowerCase())
+          );
+          setSuggestions(filtered.length ? filtered : FALLBACK_SUGGESTIONS.slice(0, 4));
+        }
+      } catch {
+        const filtered = FALLBACK_SUGGESTIONS.filter((s) =>
+          s.toLowerCase().includes(val.toLowerCase())
+        );
+        setSuggestions(filtered.length ? filtered : FALLBACK_SUGGESTIONS.slice(0, 4));
+      } finally {
+        setSearching(false);
+      }
+    }, 300);
   }
 
   function submit() {
-    if (!validateStep(0) || !validateStep(1)) {
-      setStep(0);
-      return;
-    }
+    const matchedStyle = TRAVEL_STYLES.find((s) => s.label === travelStyle);
+    const finalDest = destination.trim() || "Bangalore Urban";
     onSubmit({
-      destination: destination.trim(),
-      days,
-      start_date: startDate || undefined,
+      destination: finalDest,
+      days: days || 4,
       budget,
       currency,
       travelers,
-      interests,
-      pace,
+      interests: matchedStyle ? [matchedStyle.interest] : [],
+      pace: travelStyle === "Relaxation" ? "relaxed" : travelStyle === "Adventure and Outdoor" ? "packed" : "moderate",
     });
   }
 
-  const inputCls =
-    "w-full border border-border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition bg-white text-text placeholder:text-muted/50";
-
-  const progressPct = ((step + 1) / 3) * 100;
-
   return (
-    <div className="space-y-6">
-      {/* Progress bar */}
-      <div className="h-1.5 w-full bg-border rounded-full overflow-hidden">
-        <div
-          className="h-full bg-accent rounded-full transition-all duration-500"
-          style={{ width: `${progressPct}%` }}
-        />
-      </div>
-
-      {/* Step indicators */}
-      <div className="flex gap-2 text-sm">
-        {STEP_LABELS.map((label, i) => (
-          <div
-            key={label}
-            className={`flex-1 text-center py-2.5 rounded-xl text-xs sm:text-sm transition ${
-              i === step
-                ? "bg-accent text-white font-semibold shadow-md"
-                : i < step
-                ? "bg-accent-soft text-accent font-medium"
-                : "border border-border text-muted bg-white"
-            }`}
+    <div ref={formRef} className="w-full">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+        {/* 1. Travel days */}
+        <div className="md:col-span-3 relative">
+          <label className="block text-sm font-medium text-gray-800 mb-2">
+            Travel days
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              setDaysOpen((o) => !o);
+              setStyleOpen(false);
+              setDestOpen(false);
+            }}
+            className="w-full h-12 px-4 rounded-xl border border-gray-300 bg-white flex items-center justify-between text-sm text-gray-900 hover:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-200 transition"
           >
-            {i < step ? "✓ " : ""}
-            {i + 1}. {label}
-          </div>
-        ))}
-      </div>
+            <span>{days ? `${days} ${days === 1 ? "day" : "days"}` : "Travel days"}</span>
+            <span className="text-gray-400 text-xs">⌄</span>
+          </button>
 
-      {step === 0 && (
-        <div className="space-y-4 fade-up">
-          <div>
-            <label className="block text-sm font-medium mb-1.5">
-              Where to? <span className="text-muted font-normal">(city or region)</span>
-            </label>
+          {daysOpen && (
+            <div className="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg py-1 max-h-60 overflow-auto">
+              {DAY_OPTIONS.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => {
+                    setDays(d);
+                    setDaysOpen(false);
+                  }}
+                  className={`w-full text-left px-4 py-2.5 text-sm hover:bg-gray-100 transition ${
+                    days === d ? "bg-gray-100 font-semibold text-gray-900" : "text-gray-700"
+                  }`}
+                >
+                  {d} {d === 1 ? "day" : "days"}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* 2. Destination */}
+        <div className="md:col-span-4 relative">
+          <label className="block text-sm font-medium text-gray-800 mb-2">
+            Destination
+          </label>
+          <div className="relative">
             <input
-              className={inputCls}
+              type="text"
               value={destination}
-              onChange={(e) => setDestination(e.target.value)}
-              placeholder="e.g. Kyoto, Japan"
-              aria-invalid={!!errors.destination}
-              autoFocus
+              onChange={(e) => handleDestinationChange(e.target.value)}
+              onFocus={() => {
+                setDestOpen(true);
+                setDaysOpen(false);
+                setStyleOpen(false);
+                if (suggestions.length === 0) setSuggestions(FALLBACK_SUGGESTIONS.slice(0, 5));
+              }}
+              placeholder="Destination"
+              className="w-full h-12 pl-4 pr-10 rounded-xl border border-gray-300 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition"
             />
-            {errors.destination && (
-              <p className="text-red-600 text-sm mt-1">⚠️ {errors.destination}</p>
+            {destination ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setDestination("");
+                  setSuggestions(FALLBACK_SUGGESTIONS.slice(0, 5));
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm"
+                aria-label="Clear destination"
+              >
+                ✕
+              </button>
+            ) : (
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm pointer-events-none">
+                🔍
+              </span>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium mb-1.5">Days (1-14)</label>
-              <input
-                type="number"
-                min={1}
-                max={14}
-                className={inputCls}
-                value={days}
-                onChange={(e) => setDays(Number(e.target.value))}
-              />
-              {errors.days && <p className="text-red-600 text-sm mt-1">⚠️ {errors.days}</p>}
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1.5">
-                Start date <span className="text-muted font-normal">(optional)</span>
-              </label>
-              <input
-                type="date"
-                className={inputCls}
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
 
-      {step === 1 && (
-        <div className="space-y-4 fade-up">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium mb-1.5">Budget</label>
-              <input
-                type="number"
-                min={0}
-                className={inputCls}
-                value={budget}
-                onChange={(e) => setBudget(Number(e.target.value))}
-              />
-              {errors.budget && <p className="text-red-600 text-sm mt-1">⚠️ {errors.budget}</p>}
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1.5">Currency</label>
-              <select
-                className={inputCls}
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-              >
-                {CURRENCIES.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1.5">Travellers</label>
-            <input
-              type="number"
-              min={1}
-              max={20}
-              className={inputCls}
-              value={travelers}
-              onChange={(e) => setTravelers(Number(e.target.value))}
-            />
-            {errors.travelers && <p className="text-red-600 text-sm mt-1">⚠️ {errors.travelers}</p>}
-          </div>
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className="space-y-5 fade-up">
-          <div>
-            <label className="block text-sm font-medium mb-2">
-              Interests <span className="text-muted font-normal">(pick any)</span>
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {INTERESTS.map((i) => (
-                <button
-                  key={i.label}
-                  type="button"
-                  onClick={() => toggleInterest(i.label)}
-                  className={`chip flex items-center gap-1.5 ${interests.includes(i.label) ? "active" : ""}`}
-                  aria-pressed={interests.includes(i.label)}
-                >
-                  <span>{i.icon}</span>
-                  <span>{i.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-2">Travel pace</label>
-            <div className="grid grid-cols-3 gap-2">
-              {(["relaxed", "moderate", "packed"] as const).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPace(p)}
-                  className={`py-3 px-2 rounded-xl border text-sm capitalize transition ${
-                    pace === p
-                      ? "bg-accent text-white border-accent shadow-md"
-                      : "border-border text-muted hover:border-accent bg-white"
-                  }`}
-                  aria-pressed={pace === p}
-                >
-                  <div className="text-lg">{PACE_ICONS[p]}</div>
-                  <div className="font-semibold">{p}</div>
-                  <div
-                    className={`text-[11px] mt-0.5 leading-tight ${
-                      pace === p ? "text-white/80" : "text-muted"
+          {destOpen && (
+            <div className="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden max-h-64 overflow-y-auto">
+              {searching && (
+                <div className="px-4 py-3 text-xs text-gray-500">Searching places...</div>
+              )}
+              {!searching &&
+                suggestions.map((s, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setDestination(s);
+                      setDestOpen(false);
+                    }}
+                    className={`w-full text-left px-4 py-3 text-sm hover:bg-gray-100 transition border-b border-gray-100 last:border-0 ${
+                      idx === 0 ? "bg-gray-100/80 font-medium text-gray-900" : "text-gray-800"
                     }`}
                   >
-                    {PACE_DESC[p]}
-                  </div>
+                    {s}
+                  </button>
+                ))}
+            </div>
+          )}
+        </div>
+
+        {/* 3. Travel style */}
+        <div className="md:col-span-3 relative">
+          <label className="block text-sm font-medium text-gray-800 mb-2">
+            Travel style
+          </label>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setStyleOpen((o) => !o);
+                setDaysOpen(false);
+                setDestOpen(false);
+              }}
+              className="w-full h-12 pl-4 pr-9 rounded-xl border border-gray-300 bg-white flex items-center justify-between text-sm text-gray-900 hover:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-200 transition"
+            >
+              <span className={`truncate ${!travelStyle ? "text-gray-400" : "text-gray-900"}`}>
+                {travelStyle || "Travel style"}
+              </span>
+              <span className="text-gray-400 text-xs">⌄</span>
+            </button>
+            {travelStyle && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setTravelStyle("");
+                }}
+                className="absolute right-8 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs"
+                aria-label="Clear travel style"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          {styleOpen && (
+            <div className="absolute z-30 mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg py-1 max-h-64 overflow-auto">
+              {TRAVEL_STYLES.map((s) => (
+                <button
+                  key={s.label}
+                  type="button"
+                  onClick={() => {
+                    setTravelStyle(s.label);
+                    setStyleOpen(false);
+                  }}
+                  className={`w-full text-left px-4 py-2.5 text-sm hover:bg-gray-100 transition ${
+                    travelStyle === s.label ? "bg-gray-100 font-semibold text-gray-900" : "text-gray-800"
+                  }`}
+                >
+                  {s.label}
                 </button>
               ))}
             </div>
-          </div>
+          )}
         </div>
-      )}
 
-      <div className="flex justify-between pt-2">
-        {step > 0 ? (
-          <button type="button" onClick={back} className="btn-ghost text-sm" disabled={loading}>
-            ← Back
+        {/* Run button */}
+        <div className="md:col-span-2 flex md:justify-end">
+          <button
+            type="button"
+            onClick={submit}
+            disabled={loading}
+            className="w-full md:w-auto h-12 px-6 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition disabled:opacity-60"
+          >
+            <span>✨</span>
+            <span>{loading ? "Running..." : "Run"}</span>
           </button>
-        ) : (
-          <span />
-        )}
-        {step < 2 ? (
-          <button type="button" onClick={next} className="btn-primary text-sm" disabled={loading}>
-            Next →
-          </button>
-        ) : (
-          <button type="button" onClick={submit} className="btn-primary" disabled={loading}>
-            {loading ? "Planning..." : "Plan my trip ✈️"}
-          </button>
-        )}
+        </div>
       </div>
     </div>
   );
