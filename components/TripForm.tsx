@@ -23,24 +23,47 @@ const FALLBACK_SUGGESTIONS = [
   "Marrakech, Morocco",
 ];
 
+const POPULAR_CITY_SUGGESTIONS = [
+  "Tokyo, Japan", "Paris, France", "London, United Kingdom", "New York City, United States", "Dubai, United Arab Emirates", "Singapore", "Bangkok, Thailand", "Istanbul, Türkiye", "Rome, Italy", "Barcelona, Spain", "Amsterdam, Netherlands", "Lisbon, Portugal", "Kyoto, Japan", "Seoul, South Korea", "Mumbai, India", "Delhi, India", "Bengaluru, India", "Sydney, Australia", "Melbourne, Australia", "Cape Town, South Africa", "Cairo, Egypt", "Marrakech, Morocco", "Mexico City, Mexico", "Rio de Janeiro, Brazil", "Buenos Aires, Argentina", "Lima, Peru", "Toronto, Canada", "Vancouver, Canada", "Honolulu, United States", "San Francisco, United States", "Los Angeles, United States", "Reykjavik, Iceland", "Athens, Greece", "Vienna, Austria", "Prague, Czechia", "Copenhagen, Denmark", "Zurich, Switzerland", "Nairobi, Kenya", "Zanzibar City, Tanzania", "Auckland, New Zealand", "Bali, Indonesia"
+];
+
+// ISO 3166-1 country codes let the browser render the complete country list
+// in the user's language without shipping a large country-name JSON file.
+const WORLD_COUNTRY_CODES = [
+  "AF","AL","DZ","AS","AD","AO","AI","AQ","AG","AR","AM","AW","AU","AT","AZ","BS","BH","BD","BB","BY","BE","BZ","BJ","BM","BT","BO","BQ","BA","BW","BV","BR","IO","BN","BG","BF","BI","CV","KH","CM","CA","KY","CF","TD","CL","CN","CX","CC","CO","KM","CG","CD","CK","CR","CI","HR","CU","CW","CY","CZ","DK","DJ","DM","DO","EC","EG","SV","GQ","ER","EE","SZ","ET","FK","FO","FJ","FI","FR","GF","PF","TF","GA","GM","GE","DE","GH","GI","GR","GL","GD","GP","GU","GT","GG","GN","GW","GY","HT","HM","VA","HN","HK","HU","IS","IN","ID","IR","IQ","IE","IM","IL","IT","JM","JP","JE","JO","KZ","KE","KI","KP","KR","KW","KG","LA","LV","LB","LS","LR","LY","LI","LT","LU","MO","MG","MW","MY","MV","ML","MT","MH","MQ","MR","MU","YT","MX","FM","MD","MC","MN","ME","MS","MA","MZ","MM","NA","NR","NP","NL","NC","NZ","NI","NE","NG","NU","NF","MK","MP","NO","OM","PK","PW","PS","PA","PG","PY","PE","PH","PN","PL","PT","PR","QA","RE","RO","RU","RW","BL","SH","KN","LC","MF","PM","VC","WS","SM","ST","SA","SN","RS","SC","SL","SG","SX","SK","SI","SB","SO","ZA","GS","SS","ES","LK","SD","SR","SJ","SE","CH","SY","TW","TJ","TZ","TH","TL","TG","TK","TO","TT","TN","TR","TM","TC","TV","UG","UA","AE","GB","US","UM","UY","UZ","VU","VE","VN","VG","VI","WF","EH","YE","ZM","ZW"
+];
+
+function getCountrySuggestions(query: string) {
+  const displayNames = new Intl.DisplayNames(["en"], { type: "region" });
+  const normalized = query.trim().toLowerCase();
+  return WORLD_COUNTRY_CODES
+    .map((code) => displayNames.of(code) || code)
+    .filter((name) => !normalized || name.toLowerCase().includes(normalized))
+    .slice(0, normalized ? 8 : WORLD_COUNTRY_CODES.length);
+}
+
 export default function TripForm({
   onSubmit,
   loading,
   seedDestination,
   seedDays,
   seedStyle,
+  seedBudget,
+  seedCurrency,
 }: {
   onSubmit: (v: TripInput) => void;
   loading: boolean;
   seedDestination?: string;
   seedDays?: number;
   seedStyle?: string;
+  seedBudget?: number;
+  seedCurrency?: string;
 }) {
   const [days, setDays] = useState<number>(4);
   const [destination, setDestination] = useState("");
   const [travelStyle, setTravelStyle] = useState("");
-  const [budget] = useState(1000);
-  const [currency] = useState("USD");
+  const [budget, setBudget] = useState(1000);
+  const [currency, setCurrency] = useState("USD");
   const [travelers] = useState(1);
 
   // Dropdown states
@@ -63,6 +86,11 @@ export default function TripForm({
   useEffect(() => {
     if (seedDays) setDays(seedDays);
   }, [seedDays]);
+
+  useEffect(() => {
+    if (seedBudget !== undefined) setBudget(seedBudget);
+    if (seedCurrency) setCurrency(seedCurrency);
+  }, [seedBudget, seedCurrency]);
 
   useEffect(() => {
     if (seedStyle) {
@@ -92,7 +120,7 @@ export default function TripForm({
     setDestOpen(true);
     if (searchTimer.current) clearTimeout(searchTimer.current);
     if (val.trim().length < 2) {
-      setSuggestions(FALLBACK_SUGGESTIONS.slice(0, 5));
+      setSuggestions(getCountrySuggestions(""));
       return;
     }
     searchTimer.current = setTimeout(async () => {
@@ -102,16 +130,16 @@ export default function TripForm({
         if (r?.results?.length) {
           setSuggestions(r.results.map((x: any) => x.address || x.name));
         } else {
-          const filtered = FALLBACK_SUGGESTIONS.filter((s) =>
+          const filtered = [...getCountrySuggestions(val), ...POPULAR_CITY_SUGGESTIONS, ...FALLBACK_SUGGESTIONS].filter((s) =>
             s.toLowerCase().includes(val.toLowerCase())
           );
-          setSuggestions(filtered.length ? filtered : FALLBACK_SUGGESTIONS.slice(0, 4));
+          setSuggestions(filtered.length ? Array.from(new Set(filtered)).slice(0, 8) : getCountrySuggestions(val));
         }
       } catch {
-        const filtered = FALLBACK_SUGGESTIONS.filter((s) =>
+        const filtered = [...getCountrySuggestions(val), ...POPULAR_CITY_SUGGESTIONS, ...FALLBACK_SUGGESTIONS].filter((s) =>
           s.toLowerCase().includes(val.toLowerCase())
         );
-        setSuggestions(filtered.length ? filtered : FALLBACK_SUGGESTIONS.slice(0, 4));
+        setSuggestions(filtered.length ? Array.from(new Set(filtered)).slice(0, 8) : getCountrySuggestions(val));
       } finally {
         setSearching(false);
       }
@@ -124,7 +152,7 @@ export default function TripForm({
     onSubmit({
       destination: finalDest,
       days: days || 4,
-      budget,
+      budget: Math.max(0, Number(budget) || 0),
       currency,
       travelers,
       interests: matchedStyle ? [matchedStyle.interest] : [],
@@ -136,7 +164,7 @@ export default function TripForm({
     <div ref={formRef} className="w-full">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
         {/* 1. Travel days */}
-        <div className="md:col-span-3 relative">
+        <div className="md:col-span-2 relative">
           <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#68727d]">
             Travel days
           </label>
@@ -188,7 +216,7 @@ export default function TripForm({
                 setDestOpen(true);
                 setDaysOpen(false);
                 setStyleOpen(false);
-                if (suggestions.length === 0) setSuggestions(FALLBACK_SUGGESTIONS.slice(0, 5));
+                if (suggestions.length === 0) setSuggestions(getCountrySuggestions(""));
               }}
               placeholder="Destination"
               className="w-full h-12 pl-4 pr-10 rounded-xl border border-border bg-[#fbfaf7] text-sm text-text placeholder:text-[#9aa1a8] focus:outline-none focus:border-accent focus:ring-2 focus:ring-[#fff0eb] transition"
@@ -198,7 +226,7 @@ export default function TripForm({
                 type="button"
                 onClick={() => {
                   setDestination("");
-                  setSuggestions(FALLBACK_SUGGESTIONS.slice(0, 5));
+                  setSuggestions(getCountrySuggestions(""));
                 }}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm"
                 aria-label="Clear destination"
@@ -293,13 +321,39 @@ export default function TripForm({
           )}
         </div>
 
+        {/* 4. Budget */}
+        <div className="md:col-span-2 relative">
+          <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#68727d]">
+            Budget
+          </label>
+          <div className="flex h-12 overflow-hidden rounded-xl border border-border bg-[#fbfaf7] focus-within:border-accent focus-within:ring-2 focus-within:ring-[#fff0eb]">
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              className="w-[58px] border-r border-border bg-transparent px-2 text-xs font-bold text-text outline-none"
+              aria-label="Budget currency"
+            >
+              <option>USD</option><option>EUR</option><option>GBP</option><option>INR</option><option>AUD</option><option>CAD</option><option>JPY</option>
+            </select>
+            <input
+              type="number"
+              min="0"
+              step="50"
+              value={budget}
+              onChange={(e) => setBudget(Number(e.target.value))}
+              className="min-w-0 flex-1 bg-transparent px-2 text-sm text-text outline-none"
+              aria-label="Trip budget"
+            />
+          </div>
+        </div>
+
         {/* Run button */}
-        <div className="md:col-span-2 flex md:justify-end">
+        <div className="md:col-span-1 flex md:justify-end">
           <button
             type="button"
             onClick={submit}
             disabled={loading}
-            className="w-full md:w-auto h-12 px-7 rounded-xl bg-accent hover:bg-[#d9573d] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-orange-100 transition disabled:opacity-60"
+            className="w-full md:w-auto h-12 px-4 rounded-xl bg-accent hover:bg-[#d9573d] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-orange-100 transition disabled:opacity-60"
           >
             <span>✦</span>
             <span>{loading ? "Planning..." : "Build my trip"}</span>
