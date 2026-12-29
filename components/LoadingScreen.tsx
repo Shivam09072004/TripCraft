@@ -34,7 +34,7 @@ export default function LoadingScreen({ message }: { message: string }) {
 
       <p className="text-xl font-semibold">{message || "Planning your trip..."}</p>
       <p className="text-sm text-muted mt-2 max-w-sm">
-        Finding real places and travel times. This can take up to a minute.
+        Finding real places and travel times. Usually ready in under 30 seconds.
       </p>
 
       <div className="mt-6 w-72 max-w-full h-2 bg-border rounded-full overflow-hidden">

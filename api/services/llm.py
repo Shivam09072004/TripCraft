@@ -17,8 +17,10 @@ if not OPENAI_API_KEY:
     OPENAI_MODEL = os.getenv("OPENAI_MODEL", "auto")
 else:
     OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-MAX_TOOL_CALLS = 60
-MAX_ITERATIONS = 24
+# Keep planning responsive. Tool calls returned in one model response run in
+# parallel below, so these limits mainly protect against runaway retries.
+MAX_TOOL_CALLS = 40
+MAX_ITERATIONS = 16
 
 if OPENAI_API_KEY:
     kwargs = {"api_key": OPENAI_API_KEY}
@@ -83,7 +85,7 @@ def _system_prompt(trip: TripRequest) -> str:
         "- travel_time_min/distance for a stop = travel from previous stop to this stop (0 for first stop of day).\n"
         "- Cost estimates should be reasonable per-person estimates. Mark as estimates in UI; do not fabricate reviews/ratings.\n"
         "- Keep number of stops per day appropriate to the pace.\n"
-        f"- You MUST produce EXACTLY {trip.days} days in the JSON, numbered 1 through {trip.days}, each day with 3-4 realistic stops.\n"
+        f"- You MUST produce EXACTLY {trip.days} days in the JSON, numbered 1 through {trip.days}, each day with 2-3 realistic stops.\n"
         f"- Each day must have a distinct title and a different set of places (do not repeat the same stops across days).\n"
         "- Keep notes under 10 words. Keep the JSON compact.\n"
         "- Use the user's interests and pace.\n"
@@ -152,17 +154,25 @@ async def plan_trip(trip: TripRequest, progress: Optional[Callable[[str], None]]
                 {"id": tc.id, "type": "function", "function": {"name": tc.function.name, "arguments": tc.function.arguments}}
                 for tc in msg.tool_calls
             ]})
-            for tc in msg.tool_calls:
-                if tool_calls_used >= MAX_TOOL_CALLS:
-                    raise RuntimeError("Tool call limit reached for this trip.")
-                tool_calls_used += 1
+            remaining = MAX_TOOL_CALLS - tool_calls_used
+            if len(msg.tool_calls) > remaining:
+                raise RuntimeError("Tool call limit reached for this trip.")
+
+            async def execute_tool_call(tc):
                 name = tc.function.name
                 try:
                     args = json.loads(tc.function.arguments or "{}")
                 except Exception:
                     args = {}
                 emit(f"Running {name}...")
-                result = await _run_tool(name, args)
+                return tc, await _run_tool(name, args)
+
+            # Place searches and route lookups in the same model response are
+            # independent. Running them concurrently removes a full network
+            # round-trip for every additional tool call.
+            results = await asyncio.gather(*(execute_tool_call(tc) for tc in msg.tool_calls))
+            tool_calls_used += len(results)
+            for tc, result in results:
                 messages.append({"role": "tool", "tool_call_id": tc.id, "content": result})
             continue
 
