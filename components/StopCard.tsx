@@ -15,6 +15,7 @@ export default function StopCard({
   onMoveUp,
   onMoveDown,
   onRemove,
+  onReplace,
   isFirst,
   isLast,
 }: {
@@ -23,11 +24,12 @@ export default function StopCard({
   onMoveUp: () => void;
   onMoveDown: () => void;
   onRemove: () => void;
+  onReplace: () => void;
   isFirst: boolean;
   isLast: boolean;
 }) {
   return (
-    <div className="border border-border rounded-xl p-4 bg-card shadow-sm">
+    <div className="card p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">
           <div className="flex items-center gap-2">
@@ -53,6 +55,7 @@ export default function StopCard({
           <button onClick={onMoveUp} disabled={isFirst} className="px-2 py-1 rounded border border-border disabled:opacity-40" aria-label="Move up">↑</button>
           <button onClick={onMoveDown} disabled={isLast} className="px-2 py-1 rounded border border-border disabled:opacity-40" aria-label="Move down">↓</button>
           <button onClick={onRemove} className="px-2 py-1 rounded border border-red-200 text-red-600" aria-label="Remove">Remove</button>
+          <button onClick={onReplace} className="px-2 py-1 rounded border border-border text-muted" aria-label="Replace">Replace</button>
         </div>
       </div>
     </div>

@@ -9,7 +9,14 @@ import asyncio
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "")
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+# Free fallback: flm.stonech.at (no key needed, OpenAI-compatible, supports tools)
+if not OPENAI_API_KEY:
+    OPENAI_API_KEY = "flm_anonymous"
+    if not OPENAI_BASE_URL:
+        OPENAI_BASE_URL = "https://flm.stonech.at/v1"
+    OPENAI_MODEL = os.getenv("OPENAI_MODEL", "auto")
+else:
+    OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 MAX_TOOL_CALLS = 40
 MAX_ITERATIONS = 12
 
@@ -63,6 +70,8 @@ def _system_prompt(trip: TripRequest) -> str:
         "You are TripCraft, an expert travel planner. Build a realistic day-by-day itinerary.\n"
         "RULES:\n"
         "- Use the provided tools to find REAL places and REAL travel times. Never invent places or travel times.\n"
+        "- You MUST only use places returned by search_places. Copy their exact name, address, lat, lng into the itinerary.\n"
+        "- You MUST only use travel times returned by get_travel_time.\n"
         "- Every stop must come from a search_places result. Use its real name, address, lat, lng.\n"
         "- For travel between consecutive stops, call get_travel_time with their coordinates.\n"
         "- After you have real places and travel times from the tools, STOP calling tools and output ONLY a valid JSON object (no markdown, no extra text).\n"

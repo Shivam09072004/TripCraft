@@ -62,9 +62,9 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
 
   return (
     <div className="space-y-6">
-      <div className="flex gap-2 text-sm">
+      <div className="flex gap-2 text-sm mb-6">
         {["Destination", "Budget", "Interests"].map((label, i) => (
-          <div key={label} className={`flex-1 text-center py-2 rounded-lg border ${i === step ? "border-accent bg-accent-soft font-semibold" : "border-border text-muted"}`}>
+          <div key={label} className={`flex-1 text-center py-2.5 rounded-lg border text-xs sm:text-sm ${i === step ? "border-accent bg-accent-soft font-semibold text-accent" : "border-border text-muted"}`}>
             {i + 1}. {label}
           </div>
         ))}
@@ -75,7 +75,7 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
           <div>
             <label className="block text-sm font-medium mb-1">Destination</label>
             <input
-              className="w-full border border-border rounded-lg px-3 py-2"
+              className="w-full border border-border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition"
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
               placeholder="e.g. Kyoto, Japan"
@@ -89,7 +89,7 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
               type="number"
               min={1}
               max={14}
-              className="w-full border border-border rounded-lg px-3 py-2"
+              className="w-full border border-border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition"
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
             />
@@ -99,7 +99,7 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
             <label className="block text-sm font-medium mb-1">Start date (optional)</label>
             <input
               type="date"
-              className="w-full border border-border rounded-lg px-3 py-2"
+              className="w-full border border-border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
             />
@@ -115,7 +115,7 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
               <input
                 type="number"
                 min={0}
-                className="w-full border border-border rounded-lg px-3 py-2"
+                className="w-full border border-border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition"
                 value={budget}
                 onChange={(e) => setBudget(Number(e.target.value))}
               />
@@ -124,7 +124,7 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
             <div>
               <label className="block text-sm font-medium mb-1">Currency</label>
               <select
-                className="w-full border border-border rounded-lg px-3 py-2"
+                className="w-full border border-border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
               >
@@ -138,7 +138,7 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
               type="number"
               min={1}
               max={20}
-              className="w-full border border-border rounded-lg px-3 py-2"
+              className="w-full border border-border rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40 focus:border-accent transition"
               value={travelers}
               onChange={(e) => setTravelers(Number(e.target.value))}
             />
@@ -157,9 +157,7 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
                   key={i}
                   type="button"
                   onClick={() => toggleInterest(i)}
-                  className={`px-3 py-1.5 rounded-full border text-sm transition ${
-                    interests.includes(i) ? "bg-accent text-white border-accent" : "border-border text-muted hover:border-accent"
-                  }`}
+                  className={`chip ${interests.includes(i) ? "active" : ""}`}
                   aria-pressed={interests.includes(i)}
                 >
                   {i}
@@ -175,7 +173,7 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
                   key={p}
                   type="button"
                   onClick={() => setPace(p)}
-                  className={`flex-1 py-2 rounded-lg border text-sm capitalize ${pace === p ? "bg-accent text-white border-accent" : "border-border text-muted"}`}
+                  className={`flex-1 py-2.5 rounded-lg border text-sm capitalize transition ${pace === p ? "bg-accent text-white border-accent" : "border-border text-muted hover:border-accent"}`}
                   aria-pressed={pace === p}
                 >
                   {p}
@@ -188,16 +186,16 @@ export default function TripForm({ onSubmit, loading, seedDestination }: { onSub
 
       <div className="flex justify-between pt-2">
         {step > 0 ? (
-          <button type="button" onClick={back} className="px-4 py-2 rounded-lg border border-border text-muted" disabled={loading}>
+          <button type="button" onClick={back} className="btn-ghost text-sm" disabled={loading}>
             Back
           </button>
         ) : <span />}
         {step < 2 ? (
-          <button type="button" onClick={next} className="px-4 py-2 rounded-lg bg-accent text-white" disabled={loading}>
+          <button type="button" onClick={next} className="btn-primary text-sm" disabled={loading}>
             Next
           </button>
         ) : (
-          <button type="button" onClick={submit} className="px-5 py-2 rounded-lg bg-accent text-white font-semibold" disabled={loading}>
+          <button type="button" onClick={submit} className="btn-primary" disabled={loading}>
             {loading ? "Planning..." : "Plan my trip"}
           </button>
         )}

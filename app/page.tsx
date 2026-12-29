@@ -6,7 +6,14 @@ import ItineraryView from "@/components/ItineraryView";
 import { planTrip } from "@/lib/api";
 import { TripInput, Itinerary } from "@/lib/types";
 
-const EXAMPLES = ["Kyoto, Japan", "Lisbon, Portugal", "Reykjavik, Iceland", "Marrakech, Morocco"];
+const EXAMPLES = [
+  { name: "Kyoto, Japan", emoji: "🗾" },
+  { name: "Lisbon, Portugal", emoji: "🇵🇹" },
+  { name: "Reykjavik, Iceland", emoji: "🇮🇸" },
+  { name: "Marrakech, Morocco", emoji: "🇲🇦" },
+  { name: "Buenos Aires, Argentina", emoji: "🇦🇷" },
+  { name: "Queenstown, New Zealand", emoji: "🇳🇿" },
+];
 
 export default function Home() {
   const [loading, setLoading] = useState(false);
@@ -32,63 +39,91 @@ export default function Home() {
   function reset() {
     setItinerary(null);
     setError("");
+    setSeed(undefined);
+  }
+
+  function retry() {
+    setError("");
   }
 
   return (
-    <main className="max-w-6xl mx-auto px-4 py-10">
-      <header className="mb-8">
-        <h1 className="text-4xl font-bold">TripCraft</h1>
-        <p className="text-muted mt-2 text-lg">Plan a day-by-day trip with real places and real travel times.</p>
-      </header>
-
-      {error && (
-        <div className="mb-6 p-4 rounded-lg border border-red-200 bg-red-50 text-red-700 flex items-center justify-between">
-          <span>{error}</span>
-          <button onClick={() => setError("")} className="text-sm underline">Dismiss</button>
+    <main className="min-h-screen">
+      {/* Hero */}
+      <section className="bg-gradient-to-br from-[#fde9e1] via-[#fbf7f2] to-[#f3e4de] border-b border-border">
+        <div className="max-w-6xl mx-auto px-4 py-12 md:py-16">
+          <div className="max-w-2xl">
+            <span className="inline-block text-xs font-semibold tracking-wider uppercase text-accent mb-3">
+              AI Travel Planner
+            </span>
+            <h1 className="text-4xl md:text-5xl font-bold leading-tight">
+              Plan a trip you will actually love.
+            </h1>
+            <p className="text-muted mt-4 text-lg">
+              TripCraft builds a day-by-day itinerary using real places and real travel times from Google Maps. No fake reviews, no made-up spots.
+            </p>
+          </div>
         </div>
-      )}
+      </section>
 
-      {loading && <LoadingScreen message={progress} />}
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        {error && (
+          <div className="mb-6 p-4 rounded-xl border border-red-200 bg-red-50 text-red-700 flex items-center justify-between gap-3">
+            <span className="text-sm">{error}</span>
+            <button onClick={retry} className="text-sm underline font-medium whitespace-nowrap">
+              Retry
+            </button>
+          </div>
+        )}
 
-      {!loading && !itinerary && (
-        <>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <div className="lg:col-span-2 bg-card border border-border rounded-2xl p-6 shadow-sm">
+        {loading && <LoadingScreen message={progress} />}
+
+        {!loading && !itinerary && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 card p-6 md:p-8">
+              <h2 className="text-xl font-semibold mb-1">Build your trip</h2>
+              <p className="text-sm text-muted mb-6">Three quick steps. Takes about a minute.</p>
               <TripForm onSubmit={handleSubmit} loading={loading} seedDestination={seed} />
             </div>
             <aside className="space-y-4">
-              <div className="bg-card border border-border rounded-2xl p-6">
+              <div className="card p-6">
                 <h3 className="font-semibold mb-3">Try an example</h3>
                 <div className="flex flex-wrap gap-2">
                   {EXAMPLES.map((e) => (
                     <button
-                      key={e}
-                      onClick={() => setSeed(e)}
-                      className="px-3 py-1.5 rounded-full border border-border text-sm text-muted hover:border-accent"
+                      key={e.name}
+                      onClick={() => setSeed(e.name)}
+                      className="chip flex items-center gap-1.5"
                     >
-                      {e}
+                      <span>{e.emoji}</span>
+                      <span>{e.name}</span>
                     </button>
                   ))}
                 </div>
-
               </div>
-              <div className="bg-card border border-border rounded-2xl p-6 text-sm text-muted">
-                <p>Costs are estimates. Travel times are real, from Google Maps.</p>
+              <div className="card p-6 text-sm text-muted space-y-2">
+                <p>Costs are estimates per person.</p>
+                <p>Travel times are real, from Google Maps.</p>
+                <p>Export to PDF or calendar when done.</p>
               </div>
             </aside>
           </div>
-        </>
-      )}
+        )}
 
-      {!loading && itinerary && (
-        <div>
-          <div className="flex items-center justify-between mb-4 no-print">
-            <h2 className="text-2xl font-bold">{itinerary.destination}</h2>
-            <button onClick={reset} className="px-3 py-2 rounded-lg border border-border text-sm">New trip</button>
+        {!loading && itinerary && (
+          <div>
+            <div className="flex items-center justify-between mb-4 no-print gap-3 flex-wrap">
+              <div>
+                <h2 className="text-2xl font-bold">{itinerary.destination}</h2>
+                <p className="text-sm text-muted">{itinerary.days} days · {itinerary.travelers} traveller{itinerary.travelers > 1 ? "s" : ""}</p>
+              </div>
+              <button onClick={reset} className="btn-ghost text-sm">
+                New trip
+              </button>
+            </div>
+            <ItineraryView itinerary={itinerary} onUpdate={setItinerary} />
           </div>
-          <ItineraryView itinerary={itinerary} onUpdate={setItinerary} />
-        </div>
-      )}
+        )}
+      </div>
     </main>
   );
 }

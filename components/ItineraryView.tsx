@@ -8,6 +8,7 @@ import { recalcDay, searchPlaces } from "@/lib/api";
 export default function ItineraryView({ itinerary, onUpdate }: { itinerary: Itinerary; onUpdate: (it: Itinerary) => void }) {
   const [activeDay, setActiveDay] = useState(0);
   const [adding, setAdding] = useState(false);
+  const [replacingIndex, setReplacingIndex] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [location, setLocation] = useState(itinerary.destination);
   const [candidates, setCandidates] = useState<any[]>([]);
@@ -85,7 +86,14 @@ export default function ItineraryView({ itinerary, onUpdate }: { itinerary: Itin
       travel_time_min: 0,
       travel_distance_km: 0,
     };
-    applyStops([...day.stops, newStop]);
+    if (replacingIndex !== null) {
+      const arr = [...day.stops];
+      arr[replacingIndex] = newStop;
+      applyStops(arr);
+      setReplacingIndex(null);
+    } else {
+      applyStops([...day.stops, newStop]);
+    }
     setAdding(false);
     setCandidates([]);
     setQuery("");
@@ -93,8 +101,7 @@ export default function ItineraryView({ itinerary, onUpdate }: { itinerary: Itin
 
   function exportICS() {
     let ics = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//TripCraft//EN\n";
-    // Use start date or today
-    const base = itinerary.days_plan[0]?.day ? new Date() : new Date();
+    const base = new Date();
     itinerary.days_plan.forEach((d, idx) => {
       const date = new Date(base);
       date.setDate(base.getDate() + idx);
@@ -132,7 +139,7 @@ export default function ItineraryView({ itinerary, onUpdate }: { itinerary: Itin
   return (
     <div className="space-y-6">
       {/* Summary */}
-      <div className="bg-card border border-border rounded-xl p-4 flex flex-wrap items-center gap-4">
+      <div className="card p-5 flex flex-wrap items-center gap-4">
         <div>
           <div className="text-sm text-muted">Estimated total</div>
           <div className="text-2xl font-bold">{itinerary.total_cost.toFixed(2)} {itinerary.currency}</div>
@@ -145,18 +152,18 @@ export default function ItineraryView({ itinerary, onUpdate }: { itinerary: Itin
           <div className="text-red-600 text-sm font-medium">{itinerary.budget_warning}</div>
         )}
         <div className="ml-auto flex gap-2 no-print">
-          <button onClick={exportICS} className="px-3 py-2 rounded-lg border border-border text-sm">Export .ics</button>
-          <button onClick={printPDF} className="px-3 py-2 rounded-lg bg-accent text-white text-sm">Print / PDF</button>
+          <button onClick={exportICS} className="btn-ghost text-sm">Export .ics</button>
+          <button onClick={printPDF} className="btn-primary text-sm">Print / PDF</button>
         </div>
       </div>
 
       {/* Day tabs */}
-      <div className="flex gap-2 overflow-x-auto no-print">
+      <div className="flex gap-2 overflow-x-auto no-print pb-1">
         {itinerary.days_plan.map((d, i) => (
           <button
             key={d.day}
             onClick={() => setActiveDay(i)}
-            className={`px-4 py-2 rounded-lg border text-sm whitespace-nowrap ${i === activeDay ? "bg-accent text-white border-accent" : "border-border text-muted"}`}
+            className={`px-4 py-2 rounded-lg border text-sm whitespace-nowrap transition ${i === activeDay ? "bg-accent text-white border-accent" : "border-border text-muted hover:border-accent"}`}
           >
             Day {d.day}{d.title ? `: ${d.title}` : ""}
           </button>
@@ -187,34 +194,30 @@ export default function ItineraryView({ itinerary, onUpdate }: { itinerary: Itin
               onMoveUp={() => moveStop(i, -1)}
               onMoveDown={() => moveStop(i, 1)}
               onRemove={() => removeStop(i)}
+              onReplace={() => { setReplacingIndex(i); setAdding(true); }}
             />
           ))}
 
-          {/* Add stop */}
-          {!adding ? (
-            <button
-              onClick={() => setAdding(true)}
-              className="w-full py-2 rounded-lg border border-dashed border-border text-muted hover:border-accent no-print"
-            >
-              + Add stop
-            </button>
-          ) : (
-            <div className="border border-border rounded-xl p-4 space-y-3 no-print">
-              <div className="flex gap-2">
+          {adding ? (
+            <div className="card p-4 space-y-3 no-print">
+              {replacingIndex !== null && (
+                <div className="text-sm text-muted">Replace stop #{replacingIndex + 1}</div>
+              )}
+              <div className="flex gap-2 flex-wrap">
                 <input
-                  className="flex-1 border border-border rounded-lg px-3 py-2"
+                  className="flex-1 min-w-[140px] border border-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent/40"
                   placeholder="Search places (e.g. ramen)"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && doSearch()}
                 />
                 <input
-                  className="w-40 border border-border rounded-lg px-3 py-2"
+                  className="w-32 border border-border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-accent/40"
                   placeholder="Location"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                 />
-                <button onClick={doSearch} disabled={searching} className="px-3 py-2 rounded-lg bg-accent text-white text-sm">
+                <button onClick={doSearch} disabled={searching} className="btn-primary text-sm">
                   {searching ? "..." : "Search"}
                 </button>
               </div>
@@ -224,17 +227,24 @@ export default function ItineraryView({ itinerary, onUpdate }: { itinerary: Itin
                   <button
                     key={i}
                     onClick={() => addCandidate(c)}
-                    className="w-full text-left p-2 rounded-lg border border-border hover:border-accent"
+                    className="w-full text-left p-2 rounded-lg border border-border hover:border-accent transition"
                   >
                     <div className="font-medium text-sm">{c.name}</div>
                     <div className="text-xs text-muted">{c.address}</div>
                   </button>
                 ))}
               </div>
-              <button onClick={() => { setAdding(false); setCandidates([]); setQuery(""); setSearchError(""); }} className="text-sm text-muted">
+              <button onClick={() => { setAdding(false); setReplacingIndex(null); setCandidates([]); setQuery(""); setSearchError(""); }} className="text-sm text-muted">
                 Cancel
               </button>
             </div>
+          ) : (
+            <button
+              onClick={() => setAdding(true)}
+              className="w-full py-2 rounded-lg border border-dashed border-border text-muted hover:border-accent no-print"
+            >
+              + Add stop
+            </button>
           )}
           {recalcing && <p className="text-sm text-muted">Recalculating...</p>}
         </div>
