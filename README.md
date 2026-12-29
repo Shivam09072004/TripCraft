@@ -6,7 +6,7 @@ AI travel planner. Builds a day-by-day itinerary using real places and real trav
 
 - Frontend: Next.js (App Router), TypeScript, Tailwind CSS
 - Backend: Python, FastAPI, Pydantic
-- LLM: OpenAI (tool calling) — configurable via env
+- LLM: OpenAI-compatible (tool calling). Defaults to the free flm.stonech.at service when no key is set.
 - Maps: Google Maps (Places + Distance Matrix + Maps JavaScript)
 - Hosting: Vercel (frontend + serverless Python backend)
 
@@ -115,5 +115,6 @@ Add screenshots to `docs/` and reference them here:
 - Travel times depend on Google Maps availability and may vary.
 - LLM output quality depends on the configured model.
 - Rate limiting is in-memory and resets per serverless instance.
+- Google Maps key is required for real places (free tier available at Google Cloud Console).
 - No user accounts or saved trips yet.
 - PDF export uses the browser print dialog.
