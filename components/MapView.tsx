@@ -89,7 +89,7 @@ export default function MapView({ stops, day }: { stops: Stop[]; day: number }) 
           const path = new g.Polyline({
             path: valid.map((s) => ({ lat: s.lat, lng: s.lng })),
             geodesic: true,
-            strokeColor: "#e86a3a",
+            strokeColor: "#7c3aed",
             strokeOpacity: 0.7,
             strokeWeight: 3,
             map,
